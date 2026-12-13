@@ -1,0 +1,58 @@
+# Wilderness Risk
+
+A [RuneLite](https://runelite.net) plugin that shows how much GP you would lose if you died in the Wilderness, as a coloured Deadman skull above your character's head.
+
+<img src="docs/skull-brown.png" alt="Brown skull"> <img src="docs/skull-grey.png" alt="Grey skull"> <img src="docs/skull-green.png" alt="Green skull"> <img src="docs/skull-blue.png" alt="Blue skull"> <img src="docs/skull-red.png" alt="Red skull">
+
+## What it does
+
+While you are in the Wilderness, a skull is drawn above your head. Its colour shows how much you are risking, and the amount is shown just above it. If you already have a PK skull or an overhead prayer, the risk skull sits above them.
+
+Hover over the skull for a breakdown:
+
+- **Risk**: the GE value you would lose on death
+- **Carried**: the total GE value of your inventory and equipment
+- **Skulled** and **Protect Item** status
+- **Kept**: which items you would keep (optional)
+
+The risk is recalculated every game tick, so it keeps up as you pick up loot, get skulled or switch Protect Item on and off.
+
+## Risk tiers
+
+| Skull | Tier | Default risk |
+|:---:|---|---|
+| <img src="docs/skull-brown.png" alt="Brown skull"> | Brown | under 100K |
+| <img src="docs/skull-grey.png" alt="Grey skull"> | Grey | 100K+ |
+| <img src="docs/skull-green.png" alt="Green skull"> | Green | 500K+ |
+| <img src="docs/skull-blue.png" alt="Blue skull"> | Blue | 1M+ |
+| <img src="docs/skull-red.png" alt="Red skull"> | Red | 10M+ |
+
+All thresholds can be changed in the plugin settings.
+
+## How risk is calculated
+
+The plugin follows the game's item-keeping rules on death:
+
+- **Unskulled**: you keep your 3 most valuable items.
+- **Skulled**: you keep nothing.
+- **Protect Item**: keeps 1 extra item. It is disabled on high-risk worlds.
+
+The game decides which items to keep by their store value, one item at a time. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
+
+GE prices come from RuneLite's own price data, the same prices used for bank value and loot tracker totals. The plugin makes no network requests of its own.
+
+## Settings
+
+| Setting | Default | Description |
+|---|---|---|
+| Show on PvP worlds | On | Also show your risk anywhere on PvP worlds, not just in the Wilderness |
+| Always show with a clue | Off | Show your risk anywhere while a clue scroll is in your inventory |
+| Always assume skulled | Off | Calculate risk as if you were skulled |
+| List kept items in tooltip | On | List the items you would keep in the hover tooltip |
+| Grey / Green / Blue / Red skull | 100K / 500K / 1M / 10M | Risk at which each skull is shown |
+
+## Limitations
+
+- **Untradeable items count as 0 GP**, because they have no GE price. The cost of reclaiming them or the coins they turn into on death is not included.
+- Prices are RuneLite's latest snapshot, so a fast-moving item's price may lag behind the market.
+- Only your inventory and equipment are counted. Your looting bag and rune pouch contents are not.
