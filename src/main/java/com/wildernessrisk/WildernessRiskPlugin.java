@@ -1,0 +1,201 @@
+package com.wildernessrisk;
+
+import com.google.inject.Provides;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.Player;
+import net.runelite.api.SkullIcon;
+import net.runelite.api.WorldType;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.util.QuantityFormatter;
+
+@Slf4j
+@PluginDescriptor(
+	name = "Wilderness Risk",
+	description = "Shows how much GP you would lose on death in the Wilderness",
+	tags = {"wilderness", "wildy", "risk", "pk", "pvp", "skull", "deadman"}
+)
+public class WildernessRiskPlugin extends Plugin
+{
+	@Inject
+	private Client client;
+
+	@Inject
+	private WildernessRiskConfig config;
+
+	@Inject
+	private ItemManager itemManager;
+
+	@Inject
+	private SpriteManager spriteManager;
+
+	@Inject
+	private InfoBoxManager infoBoxManager;
+
+	private RiskInfoBox infoBox;
+
+	@Provides
+	WildernessRiskConfig provideConfig(ConfigManager configManager)
+	{
+		return configManager.getConfig(WildernessRiskConfig.class);
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		removeInfoBox();
+	}
+
+	@Subscribe
+	public void onGameStateChanged(GameStateChanged event)
+	{
+		if (event.getGameState() != GameState.LOGGED_IN)
+		{
+			removeInfoBox();
+		}
+	}
+
+	@Subscribe
+	public void onGameTick(GameTick tick)
+	{
+		// Recalculating every tick keeps up with skull, prayer, item and price changes;
+		// it is only ~40 items so it is cheap.
+		if (!inDangerousArea())
+		{
+			removeInfoBox();
+			return;
+		}
+		update();
+	}
+
+	private boolean inDangerousArea()
+	{
+		if (client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) == 1)
+		{
+			return true;
+		}
+		return config.showOnPvpWorlds() && WorldType.isPvpWorld(client.getWorldType());
+	}
+
+	private void update()
+	{
+		final Player local = client.getLocalPlayer();
+		if (local == null)
+		{
+			return;
+		}
+
+		final boolean skulled = config.assumeSkulled() || local.getSkullIcon() != SkullIcon.NONE;
+		final boolean protectItem = client.getVarbitValue(VarbitID.PRAYER_PROTECTITEM) == 1;
+		final boolean highRisk = client.getWorldType().contains(WorldType.HIGH_RISK);
+		final int keepCount = RiskCalculator.keptItemCount(skulled, protectItem, highRisk);
+
+		final List<RiskCalculator.Entry> entries = new ArrayList<>();
+		addContainer(entries, client.getItemContainer(InventoryID.INV));
+		addContainer(entries, client.getItemContainer(InventoryID.WORN));
+
+		final RiskCalculator.Result result = RiskCalculator.calculate(entries, keepCount);
+		final RiskTier tier = RiskTier.forRisk(result.getRisk(), config);
+
+		if (infoBox == null)
+		{
+			infoBox = new RiskInfoBox(getSprite(tier), this);
+			infoBox.setTier(tier);
+			infoBoxManager.addInfoBox(infoBox);
+		}
+		else if (infoBox.getTier() != tier)
+		{
+			infoBox.setTier(tier);
+			infoBox.setImage(getSprite(tier));
+			infoBoxManager.updateInfoBoxImage(infoBox);
+		}
+
+		infoBox.setRisk(result.getRisk());
+		infoBox.setTooltip(buildTooltip(result, skulled, protectItem, highRisk));
+	}
+
+	private void addContainer(List<RiskCalculator.Entry> entries, ItemContainer container)
+	{
+		if (container == null)
+		{
+			return;
+		}
+
+		for (Item item : container.getItems())
+		{
+			if (item.getId() <= 0 || item.getQuantity() <= 0)
+			{
+				continue;
+			}
+
+			final ItemComposition comp = itemManager.getItemComposition(item.getId());
+			entries.add(new RiskCalculator.Entry(
+				comp.getMembersName(),
+				item.getQuantity(),
+				comp.getPrice(),
+				itemManager.getItemPrice(item.getId())
+			));
+		}
+	}
+
+	private BufferedImage getSprite(RiskTier tier)
+	{
+		// Called on the client thread, so the cache is available.
+		return spriteManager.getSprite(tier.getSpriteId(), 0);
+	}
+
+	private String buildTooltip(RiskCalculator.Result result, boolean skulled, boolean protectItem, boolean highRisk)
+	{
+		final StringBuilder sb = new StringBuilder();
+		sb.append("Risk: ").append(QuantityFormatter.formatNumber(result.getRisk())).append(" gp");
+		sb.append("</br>Carried: ").append(QuantityFormatter.formatNumber(result.getTotalValue())).append(" gp");
+		sb.append("</br>Skulled: ").append(skulled ? "Yes" : "No");
+		sb.append("</br>Protect Item: ");
+		if (highRisk)
+		{
+			sb.append("Disabled (high risk world)");
+		}
+		else
+		{
+			sb.append(protectItem ? "On" : "Off");
+		}
+
+		if (config.showKeptItems() && !result.getKept().isEmpty())
+		{
+			sb.append("</br>Kept:");
+			for (RiskCalculator.Entry e : result.getKept())
+			{
+				sb.append("</br>- ").append(e.getName())
+					.append(" (").append(QuantityFormatter.quantityToStackSize(e.getGePrice())).append(")");
+			}
+		}
+		return sb.toString();
+	}
+
+	private void removeInfoBox()
+	{
+		if (infoBox != null)
+		{
+			infoBoxManager.removeInfoBox(infoBox);
+			infoBox = null;
+		}
+	}
+}
