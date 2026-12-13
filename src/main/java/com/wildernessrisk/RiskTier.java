@@ -3,21 +3,25 @@ package com.wildernessrisk;
 import java.awt.Color;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import net.runelite.api.gameval.SpriteID;
 
 /**
- * Risk tiers, each shown with one of the Deadman Mode "bank key" skulls.
- * The skull grows more elaborate as the tier goes up.
+ * Risk tiers, each shown with one of the coloured Deadman Mode wealth skulls.
+ * <p>
+ * The sprite IDs have no names in {@code net.runelite.api.gameval.SpriteID}, so they are
+ * listed here directly. Each skull has a coin stack beside it that grows with the tier:
+ * brown (6316), grey (6333), green (6334), blue (6335), red (6336). Checked against the
+ * game cache; note the gameval DEADMAN_BANK_KEYS_N names are in reverse order, so don't
+ * switch back to those without checking.
  */
 @Getter
 @AllArgsConstructor
 enum RiskTier
 {
-	TIER_1(SpriteID.HeadiconsPkInterface.DEADMAN_BANK_KEYS_1, new Color(0xC8C8C8)),
-	TIER_2(SpriteID.HeadiconsPkInterface.DEADMAN_BANK_KEYS_2, new Color(0x4CD137)),
-	TIER_3(SpriteID.HeadiconsPkInterface.DEADMAN_BANK_KEYS_3, new Color(0xFFD32A)),
-	TIER_4(SpriteID.HeadiconsPkInterface.DEADMAN_BANK_KEYS_4, new Color(0xFF9F1A)),
-	TIER_5(SpriteID.HeadiconsPkInterface.DEADMAN_BANK_KEYS_5, new Color(0xFF3838));
+	TIER_1(6316, new Color(0xB07A5A)), // brown
+	TIER_2(6333, new Color(0xC8C8C8)), // grey
+	TIER_3(6334, new Color(0x4CD137)), // green
+	TIER_4(6335, new Color(0x4A90E2)), // blue
+	TIER_5(6336, new Color(0xFF3838)); // red
 
 	private final int spriteId;
 	private final Color color;

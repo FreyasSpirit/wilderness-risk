@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 import javax.inject.Inject;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -25,7 +26,7 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.QuantityFormatter;
 
 @Slf4j
@@ -49,9 +50,23 @@ public class WildernessRiskPlugin extends Plugin
 	private SpriteManager spriteManager;
 
 	@Inject
-	private InfoBoxManager infoBoxManager;
+	private OverlayManager overlayManager;
 
-	private RiskInfoBox infoBox;
+	@Inject
+	private RiskOverlay overlay;
+
+	// State read by RiskOverlay; tier == null means nothing is drawn.
+	@Getter
+	private RiskTier tier;
+
+	@Getter
+	private BufferedImage skullImage;
+
+	@Getter
+	private long risk;
+
+	@Getter
+	private String tooltip;
 
 	@Provides
 	WildernessRiskConfig provideConfig(ConfigManager configManager)
@@ -60,9 +75,16 @@ public class WildernessRiskPlugin extends Plugin
 	}
 
 	@Override
+	protected void startUp()
+	{
+		overlayManager.add(overlay);
+	}
+
+	@Override
 	protected void shutDown()
 	{
-		removeInfoBox();
+		overlayManager.remove(overlay);
+		clear();
 	}
 
 	@Subscribe
@@ -70,7 +92,7 @@ public class WildernessRiskPlugin extends Plugin
 	{
 		if (event.getGameState() != GameState.LOGGED_IN)
 		{
-			removeInfoBox();
+			clear();
 		}
 	}
 
@@ -81,7 +103,7 @@ public class WildernessRiskPlugin extends Plugin
 		// it is only ~40 items so it is cheap.
 		if (!inDangerousArea() && !(config.showWithClue() && hasClueScroll()))
 		{
-			removeInfoBox();
+			clear();
 			return;
 		}
 		update();
@@ -145,23 +167,16 @@ public class WildernessRiskPlugin extends Plugin
 		addContainer(entries, client.getItemContainer(InventoryID.WORN));
 
 		final RiskCalculator.Result result = RiskCalculator.calculate(entries, keepCount);
-		final RiskTier tier = RiskTier.forRisk(result.getRisk(), config);
+		final RiskTier newTier = RiskTier.forRisk(result.getRisk(), config);
 
-		if (infoBox == null)
+		if (newTier != tier || skullImage == null)
 		{
-			infoBox = new RiskInfoBox(getSprite(tier), this);
-			infoBox.setTier(tier);
-			infoBoxManager.addInfoBox(infoBox);
+			// The sprite can be null for a tick while the cache loads; retried next tick.
+			skullImage = getSprite(newTier);
 		}
-		else if (infoBox.getTier() != tier)
-		{
-			infoBox.setTier(tier);
-			infoBox.setImage(getSprite(tier));
-			infoBoxManager.updateInfoBoxImage(infoBox);
-		}
-
-		infoBox.setRisk(result.getRisk());
-		infoBox.setTooltip(buildTooltip(result, skulled, protectItem, highRisk));
+		risk = result.getRisk();
+		tooltip = buildTooltip(result, skulled, protectItem, highRisk);
+		tier = newTier;
 	}
 
 	private void addContainer(List<RiskCalculator.Entry> entries, ItemContainer container)
@@ -222,12 +237,11 @@ public class WildernessRiskPlugin extends Plugin
 		return sb.toString();
 	}
 
-	private void removeInfoBox()
+	private void clear()
 	{
-		if (infoBox != null)
-		{
-			infoBoxManager.removeInfoBox(infoBox);
-			infoBox = null;
-		}
+		tier = null;
+		skullImage = null;
+		tooltip = null;
+		risk = 0;
 	}
 }

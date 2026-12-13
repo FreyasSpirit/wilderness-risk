@@ -12,7 +12,7 @@ public interface WildernessRiskConfig extends Config
 
 	@ConfigSection(
 		name = "Skull thresholds",
-		description = "GP risk at which each Deadman skull is shown. Below the tier 2 threshold the tier 1 skull is shown.",
+		description = "GP risk at which each coloured Deadman skull is shown. Below the grey threshold the brown skull is shown.",
 		position = 10
 	)
 	String thresholdSection = "thresholds";
@@ -53,7 +53,7 @@ public interface WildernessRiskConfig extends Config
 	@ConfigItem(
 		keyName = "showKeptItems",
 		name = "List kept items in tooltip",
-		description = "Show which items you would keep on death in the infobox tooltip",
+		description = "Show which items you would keep on death in the tooltip shown when hovering the skull",
 		position = 4
 	)
 	default boolean showKeptItems()
@@ -63,8 +63,8 @@ public interface WildernessRiskConfig extends Config
 
 	@ConfigItem(
 		keyName = "tier2Threshold",
-		name = "Tier 2 skull",
-		description = "Risk at which the 2-key Deadman skull is shown",
+		name = "Grey skull",
+		description = "Risk at which the grey (tier 2) Deadman skull is shown",
 		section = thresholdSection,
 		position = 11
 	)
@@ -75,37 +75,37 @@ public interface WildernessRiskConfig extends Config
 
 	@ConfigItem(
 		keyName = "tier3Threshold",
-		name = "Tier 3 skull",
-		description = "Risk at which the 3-key Deadman skull is shown",
+		name = "Green skull",
+		description = "Risk at which the green (tier 3) Deadman skull is shown",
 		section = thresholdSection,
 		position = 12
 	)
 	default int tier3Threshold()
 	{
-		return 1_000_000;
+		return 500_000;
 	}
 
 	@ConfigItem(
 		keyName = "tier4Threshold",
-		name = "Tier 4 skull",
-		description = "Risk at which the 4-key Deadman skull is shown",
+		name = "Blue skull",
+		description = "Risk at which the blue (tier 4) Deadman skull is shown",
 		section = thresholdSection,
 		position = 13
 	)
 	default int tier4Threshold()
 	{
-		return 10_000_000;
+		return 1_000_000;
 	}
 
 	@ConfigItem(
 		keyName = "tier5Threshold",
-		name = "Tier 5 skull",
-		description = "Risk at which the 5-key Deadman skull is shown",
+		name = "Red skull",
+		description = "Risk at which the red (tier 5) Deadman skull is shown",
 		section = thresholdSection,
 		position = 14
 	)
 	default int tier5Threshold()
 	{
-		return 50_000_000;
+		return 10_000_000;
 	}
 }
