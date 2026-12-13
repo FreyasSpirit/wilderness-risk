@@ -29,10 +29,21 @@ public interface WildernessRiskConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "showWithClue",
+		name = "Always show with a clue",
+		description = "Show your risk anywhere, even outside the Wilderness, while a clue scroll is in your inventory",
+		position = 2
+	)
+	default boolean showWithClue()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "assumeSkulled",
 		name = "Always assume skulled",
 		description = "Calculate risk as if you were skulled (no items kept, except with Protect Item)",
-		position = 2
+		position = 3
 	)
 	default boolean assumeSkulled()
 	{
@@ -43,7 +54,7 @@ public interface WildernessRiskConfig extends Config
 		keyName = "showKeptItems",
 		name = "List kept items in tooltip",
 		description = "Show which items you would keep on death in the infobox tooltip",
-		position = 3
+		position = 4
 	)
 	default boolean showKeptItems()
 	{

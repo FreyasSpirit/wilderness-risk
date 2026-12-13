@@ -11,6 +11,7 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.ParamID;
 import net.runelite.api.Player;
 import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
@@ -78,12 +79,43 @@ public class WildernessRiskPlugin extends Plugin
 	{
 		// Recalculating every tick keeps up with skull, prayer, item and price changes;
 		// it is only ~40 items so it is cheap.
-		if (!inDangerousArea())
+		if (!inDangerousArea() && !(config.showWithClue() && hasClueScroll()))
 		{
 			removeInfoBox();
 			return;
 		}
 		update();
+	}
+
+	private boolean hasClueScroll()
+	{
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		if (inventory == null)
+		{
+			return false;
+		}
+
+		for (Item item : inventory.getItems())
+		{
+			if (item.getId() > 0 && isClueScroll(itemManager.getItemComposition(item.getId())))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Same detection the core Clue Scroll plugin uses: the clue param, with a name fallback.
+	private static boolean isClueScroll(ItemComposition comp)
+	{
+		if (comp.getIntValue(ParamID.CLUE_SCROLL) != -1)
+		{
+			return true;
+		}
+		final String name = comp.getName();
+		return name.startsWith("Clue scroll")
+			|| name.startsWith("Challenge scroll")
+			|| name.startsWith("Treasure scroll");
 	}
 
 	private boolean inDangerousArea()
