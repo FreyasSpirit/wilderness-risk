@@ -75,6 +75,7 @@ public class LootingBagTest
 	{
 		openBagWindow("Value: -");
 		lootingBag.checkForEmptyBag(client);
+		lootingBag.checkForEmptyBag(client);
 
 		assertTrue(lootingBag.isKnown());
 		assertEquals(Collections.emptyList(), lootingBag.getItems());
@@ -92,21 +93,34 @@ public class LootingBagTest
 	}
 
 	@Test
-	public void emptyTextDoesNotReplaceLoadedItems()
+	public void emptyTextIsIgnoredWhileTheWindowLoads()
 	{
-		ItemContainer container = containerOf(BLOOD_RUNES);
-		when(client.getItemContainer(InventoryID.LOOTING_BAG)).thenReturn(container);
-		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, container);
+		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(BLOOD_RUNES));
 		openBagWindow("Value: -");
+		lootingBag.checkForEmptyBag(client);
+		openBagWindow("Value: 150,000 coins");
 		lootingBag.checkForEmptyBag(client);
 
 		assertEquals(Collections.singletonList(BLOOD_RUNES), lootingBag.getItems());
 	}
 
 	@Test
+	public void emptiedBagIsKnownToBeEmptyWhenChecked()
+	{
+		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(BLOOD_RUNES));
+		openBagWindow("Value: -");
+		lootingBag.checkForEmptyBag(client);
+		lootingBag.checkForEmptyBag(client);
+
+		assertTrue(lootingBag.isKnown());
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
 	public void itemAddedWhileTheEmptyWindowIsOpenIsKept()
 	{
 		openBagWindow("Value: -");
+		lootingBag.checkForEmptyBag(client);
 		lootingBag.checkForEmptyBag(client);
 		lootingBag.addItem(ItemID.BLOODRUNE, 500);
 		lootingBag.checkForEmptyBag(client);

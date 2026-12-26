@@ -212,6 +212,74 @@ public class LootingBagTrackerTest
 	}
 
 	@Test
+	public void depositAlreadyInTheSentContentsIsNotAddedAgain()
+	{
+		Item bloodRunes = new Item(ItemID.BLOODRUNE, 500);
+		nextTick(OPEN_BAG, bloodRunes);
+		tracker.onUsedOnBag(ItemID.BLOODRUNE, tick);
+		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(bloodRunes));
+		tracker.onBagUpdated();
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+
+		assertEquals(Collections.singletonList(bloodRunes), lootingBag.getItems());
+	}
+
+	@Test
+	public void itemDroppedAfterCancellingADepositIsNotInTheBag()
+	{
+		nextTick(OPEN_BAG, new Item(ItemID.BLOODRUNE, 1_000));
+		tracker.onUsedOnBag(ItemID.BLOODRUNE, tick);
+		nextTick(OPEN_BAG, new Item(ItemID.BLOODRUNE, 1_000));
+		tracker.onInventoryItemClicked(ItemID.BLOODRUNE);
+		nextTick(OPEN_BAG);
+
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
+	public void itemEquippedRightAfterReachingTheInventoryIsNotInTheBag()
+	{
+		tracker.onTakeClicked(ItemID.ABYSSAL_WHIP, TILE, false, tick);
+		tracker.onItemDespawned(ItemID.ABYSSAL_WHIP, 1, TILE, TILE);
+		nextTick(OPEN_BAG, new Item(ItemID.ABYSSAL_WHIP, 1));
+		nextTick(OPEN_BAG);
+
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
+	public void repeatedClickDoesNotCountSomeoneElsesPickupLater()
+	{
+		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
+		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
+		for (int i = 0; i < 5; i++)
+		{
+			nextTick(OPEN_BAG);
+		}
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+
+		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
+	}
+
+	@Test
+	public void twoIdenticalItemsTakenQuicklyBothCount()
+	{
+		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
+		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
+		nextTick(OPEN_BAG);
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+
+		assertEquals(Arrays.asList(TEN_COINS, TEN_COINS), lootingBag.getItems());
+	}
+
+	@Test
 	public void unknownBagStaysUnknown()
 	{
 		lootingBag.forget();

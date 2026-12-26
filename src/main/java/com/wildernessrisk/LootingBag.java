@@ -22,12 +22,14 @@ final class LootingBag
 {
 	/** Total shown in the bag's window when nothing is in it. */
 	private static final String EMPTY_TOTAL = "Value: -";
+	/** Ticks the window must say it is empty before that is trusted, because the text can lag while it loads. */
+	private static final int EMPTY_CONFIRM_TICKS = 2;
 
 	// null means the contents are unknown.
 	private List<Item> contents;
 	/** Whether items have been added by addItem since the game last sent the contents. */
 	private boolean estimated;
-	private boolean emptyWindowWasOpen;
+	private int ticksShownEmpty;
 
 	/** Returns whether the item is a looting bag, open or closed. */
 	static boolean isLootingBag(int itemId)
@@ -51,24 +53,21 @@ final class LootingBag
 
 	/**
 	 * Records that the bag is empty if its window is open and says so. The game may not send a container for an
-	 * empty bag, so onContainerChanged alone would leave it unknown.
+	 * empty bag, so onContainerChanged alone would leave it unknown. Must be called once per tick.
 	 */
 	void checkForEmptyBag(Client client)
 	{
 		final Widget total = client.getWidget(InterfaceID.WildernessLootingbag.TOTAL);
-		final boolean emptyWindowIsOpen =
-			total != null && !total.isHidden() && EMPTY_TOTAL.equalsIgnoreCase(total.getText());
-		// Only when the window opens: if it stays open, its text doesn't change when an item is picked up.
-		final boolean justOpened = emptyWindowIsOpen && !emptyWindowWasOpen;
-		emptyWindowWasOpen = emptyWindowIsOpen;
-		if (!justOpened)
+		if (total == null || total.isHidden() || !EMPTY_TOTAL.equalsIgnoreCase(total.getText()))
 		{
+			ticksShownEmpty = 0;
 			return;
 		}
 
-		// The text can lag behind the items while the window loads, so items the client already has win.
-		final ItemContainer container = client.getItemContainer(InventoryID.LOOTING_BAG);
-		if (container == null || copyItems(container).isEmpty())
+		// Only once per opening: if the window stays open, its text doesn't change when an item is picked up.
+		// The client's own container isn't used, because it can still hold items from before the bag was emptied.
+		ticksShownEmpty++;
+		if (ticksShownEmpty == EMPTY_CONFIRM_TICKS)
 		{
 			setContents(new ArrayList<>());
 		}

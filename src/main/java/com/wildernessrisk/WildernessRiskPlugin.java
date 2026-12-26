@@ -3,7 +3,9 @@ package com.wildernessrisk;
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import javax.inject.Inject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +47,10 @@ import net.runelite.client.util.QuantityFormatter;
 public class WildernessRiskPlugin extends Plugin
 {
 	private static final String TELEGRAB_NAME = "Telekinetic Grab";
+	/** Clicks that don't interrupt what the player is doing. Dialog clicks choose how many items to deposit. */
+	private static final Set<MenuAction> PASSIVE_ACTIONS = EnumSet.of(
+		MenuAction.CANCEL, MenuAction.WIDGET_CONTINUE, MenuAction.EXAMINE_ITEM_GROUND, MenuAction.EXAMINE_NPC,
+		MenuAction.EXAMINE_OBJECT, MenuAction.EXAMINE_WORLD_ENTITY);
 
 	@Inject
 	private Client client;
@@ -159,11 +165,16 @@ public class WildernessRiskPlugin extends Plugin
 			}
 		}
 
-		// Dialog clicks don't count as doing something else: they choose how many to deposit.
-		if (action != MenuAction.WIDGET_CONTINUE)
+		if (PASSIVE_ACTIONS.contains(action))
 		{
-			lootingBagTracker.onOtherClick(event.getWidget() != null, tick);
+			return;
 		}
+		// WIDGET_TARGET is choosing "Use", which may be the start of another deposit.
+		if (event.getItemId() > 0 && action != MenuAction.WIDGET_TARGET)
+		{
+			lootingBagTracker.onInventoryItemClicked(event.getItemId());
+		}
+		lootingBagTracker.onOtherClick(event.getWidget() != null, tick);
 	}
 
 	@Subscribe

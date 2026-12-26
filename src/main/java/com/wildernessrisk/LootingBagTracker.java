@@ -36,6 +36,9 @@ final class LootingBagTracker
 	private final List<Pickup> pickups = new ArrayList<>();
 	/** The inventory at the end of the previous tick. */
 	private Item[] previousInventory = new Item[0];
+	/** Whether the game has sent the bag's contents since the previous tick. */
+	private boolean bagUpdated;
+	private int lastTick;
 
 	/** A click that may put an item in the bag. */
 	@RequiredArgsConstructor
@@ -55,6 +58,7 @@ final class LootingBagTracker
 		private final int itemId;
 		private final int quantity;
 		private final int inventoryCountBefore;
+		private int reachedInventory;
 		private int ticksWaited;
 	}
 
@@ -92,6 +96,12 @@ final class LootingBagTracker
 		}
 	}
 
+	/** Records that an inventory item was eaten, dropped, equipped or similar, so it isn't being deposited. */
+	void onInventoryItemClicked(int itemId)
+	{
+		clicks.removeIf(click -> click.groundLocation == null && click.itemId == itemId);
+	}
+
 	/** Checks whether an item that left the ground is one the player was taking. */
 	void onItemDespawned(int itemId, int quantity, WorldPoint location, WorldPoint playerLocation)
 	{
@@ -108,6 +118,7 @@ final class LootingBagTracker
 				&& (click.telegrab || location.distanceTo(playerLocation) <= MAX_TAKE_DISTANCE))
 			{
 				iterator.remove();
+				expireRepeatedClicks(click);
 				pickups.add(new Pickup(itemId, quantity, count(previousInventory, itemId)));
 				log.debug("Took {} of item {} from {}", quantity, itemId, location);
 				return;
@@ -115,18 +126,24 @@ final class LootingBagTracker
 		}
 	}
 
-	/** Forgets pickups that are already included in contents the game has just sent. */
+	/** Records that the game has just sent the bag's contents, which include anything added up to now. */
 	void onBagUpdated()
 	{
-		pickups.clear();
+		bagUpdated = true;
 	}
 
 	/** Adds what went into the bag to its contents. Must be called every tick to keep up with the inventory. */
 	void onGameTick(ItemContainer inventoryContainer, int tick)
 	{
 		final Item[] inventory = inventoryContainer == null ? new Item[0] : inventoryContainer.getItems();
+		if (bagUpdated)
+		{
+			pickups.clear();
+		}
 		addPickups(inventory);
 		addDeposits(inventory);
+		bagUpdated = false;
+		lastTick = tick;
 		clicks.removeIf(click -> tick >= click.expiryTick);
 		previousInventory = inventory.clone();
 	}
@@ -137,6 +154,23 @@ final class LootingBagTracker
 		clicks.clear();
 		pickups.clear();
 		previousInventory = new Item[0];
+		bagUpdated = false;
+	}
+
+	/**
+	 * Expires other clicks on the same item and tile soon. They may be for a second identical item, but if they were
+	 * only repeated clicks, they would later match an item that someone else takes.
+	 */
+	private void expireRepeatedClicks(Click taken)
+	{
+		for (Click click : clicks)
+		{
+			if (click.itemId == taken.itemId && taken.groundLocation.equals(click.groundLocation))
+			{
+				final int graceTicks = click.telegrab ? TELEGRAB_GRACE_TICKS : CLICK_GRACE_TICKS;
+				click.expiryTick = Math.min(click.expiryTick, lastTick + 1 + graceTicks);
+			}
+		}
 	}
 
 	private void addPickups(Item[] inventory)
@@ -144,15 +178,18 @@ final class LootingBagTracker
 		for (Iterator<Pickup> iterator = pickups.iterator(); iterator.hasNext(); )
 		{
 			final Pickup pickup = iterator.next();
+			// Checked every tick, because the item could be equipped or used the tick after it arrives.
+			pickup.reachedInventory = Math.max(pickup.reachedInventory,
+				count(inventory, pickup.itemId) - pickup.inventoryCountBefore);
 			if (pickup.ticksWaited++ < INVENTORY_DELAY_TICKS)
 			{
 				continue;
 			}
 			iterator.remove();
 
-			final int reachedInventory = Math.max(0, count(inventory, pickup.itemId) - pickup.inventoryCountBefore);
-			log.debug("{} of {} of item {} reached the inventory", reachedInventory, pickup.quantity, pickup.itemId);
-			lootingBag.addItem(pickup.itemId, pickup.quantity - reachedInventory);
+			log.debug("{} of {} of item {} reached the inventory",
+				pickup.reachedInventory, pickup.quantity, pickup.itemId);
+			lootingBag.addItem(pickup.itemId, pickup.quantity - pickup.reachedInventory);
 		}
 	}
 
@@ -171,7 +208,11 @@ final class LootingBagTracker
 			if (deposited > 0)
 			{
 				iterator.remove();
-				lootingBag.addItem(click.itemId, deposited);
+				// If the game has just sent the contents, they already include this.
+				if (!bagUpdated)
+				{
+					lootingBag.addItem(click.itemId, deposited);
+				}
 			}
 		}
 	}
