@@ -72,6 +72,7 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 
 ## Limitations
 
+- **High-risk worlds are not fully taken into account.** You can lose all your items there even if you are unskulled. The plugin knows Protect Item is disabled, but its other calculations haven't been checked on these worlds, so your real risk may be higher than shown. To avoid entering the Wilderness on one by accident, we recommend the [Wilderness Warnings](https://runelite.net/plugin-hub/show/wilderness-warnings) plugin.
 - **Some untradeable items still count as 0 GP**, such as Moon armour, whose repair cost depends on your Smithing level, and quest rewards like barrows gloves.
 - **Untradeable items destroyed above level 20 Wilderness**, such as an unlocked infernal cape, count as their repair cost because they have no GE price.
 - Repair costs are copied from the [OSRS Wiki](https://oldschool.runescape.wiki/w/(broken)), so they can be out of date after a game update. The wiki doesn't say whether locked items use up a kept slot; the plugin assumes they don't.
