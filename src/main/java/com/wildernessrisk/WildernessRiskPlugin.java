@@ -298,7 +298,15 @@ public class WildernessRiskPlugin extends Plugin
 		{
 			sb.append("</br>Lost for good: ").append(String.join(", ", result.getDestroyed()));
 		}
-		sb.append("</br>Skulled: ").append(skulled ? "Yes" : "No");
+		sb.append("</br>Skulled: ");
+		if (highRisk)
+		{
+			sb.append("Always (high risk world)");
+		}
+		else
+		{
+			sb.append(skulled ? "Yes" : "No");
+		}
 		sb.append("</br>Protect Item: ");
 		if (highRisk)
 		{

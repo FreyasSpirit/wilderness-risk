@@ -50,6 +50,7 @@ The plugin follows the game's item-keeping rules on death:
 - **Unskulled**: you keep your 3 most valuable items.
 - **Skulled**: you keep nothing.
 - **Protect Item**: keeps 1 extra item. It is disabled on high-risk worlds.
+- **High-risk worlds**: you keep nothing, even if you are unskulled. To avoid entering the Wilderness on one by accident, we recommend the [Wilderness Warnings](https://runelite.net/plugin-hub/show/wilderness-warnings) plugin.
 - **Rune pouch**: the runes inside are always lost to another player, even if the pouch is locked.
 - **Looting bag**: the bag and everything in it are always lost to another player.
 - **Untradeable items that break**, such as fire capes, defenders and void: the repair cost counts as risk unless the item is one of those you keep.
@@ -72,7 +73,6 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 
 ## Limitations
 
-- **High-risk worlds are not fully taken into account.** You can lose all your items there even if you are unskulled. The plugin knows Protect Item is disabled, but its other calculations haven't been checked on these worlds, so your real risk may be higher than shown. To avoid entering the Wilderness on one by accident, we recommend the [Wilderness Warnings](https://runelite.net/plugin-hub/show/wilderness-warnings) plugin.
 - **Some untradeable items still count as 0 GP**, such as Moon armour, whose repair cost depends on your Smithing level, and quest rewards like barrows gloves.
 - **Untradeable items destroyed above level 20 Wilderness**, such as an unlocked infernal cape, count as their repair cost because they have no GE price.
 - Repair costs are copied from the [OSRS Wiki](https://oldschool.runescape.wiki/w/(broken)), so they can be out of date after a game update. The wiki doesn't say whether locked items use up a kept slot; the plugin assumes they don't.

@@ -60,10 +60,16 @@ final class RiskCalculator
 		List<String> destroyed;
 	}
 
+	/** Returns how many items are kept on death. High risk worlds keep none, whatever the skull or prayer. */
 	static int keptItemCount(boolean skulled, boolean protectItem, boolean highRiskWorld)
 	{
+		if (highRiskWorld)
+		{
+			return 0;
+		}
+
 		int kept = skulled ? 0 : 3;
-		if (protectItem && !highRiskWorld)
+		if (protectItem)
 		{
 			kept++;
 		}

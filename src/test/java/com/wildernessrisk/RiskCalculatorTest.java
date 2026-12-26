@@ -32,6 +32,14 @@ public class RiskCalculatorTest
 		assertEquals(4, RiskCalculator.keptItemCount(false, true, false));
 		assertEquals(0, RiskCalculator.keptItemCount(true, false, false));
 		assertEquals(1, RiskCalculator.keptItemCount(true, true, false));
+	}
+
+	@Test
+	public void nothingIsKeptOnHighRiskWorlds()
+	{
+		assertEquals(0, RiskCalculator.keptItemCount(false, false, true));
+		assertEquals(0, RiskCalculator.keptItemCount(false, true, true));
+		assertEquals(0, RiskCalculator.keptItemCount(true, false, true));
 		assertEquals(0, RiskCalculator.keptItemCount(true, true, true));
 	}
 
