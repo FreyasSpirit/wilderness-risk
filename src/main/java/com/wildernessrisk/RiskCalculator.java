@@ -12,7 +12,7 @@ import lombok.Value;
  * The game keeps the items with the highest Grand Exchange value, using the alchemy value
  * for items that have no GE price. It picks one unit at a time, so a stack can contribute
  * at most one unit per kept slot. Everything not kept is counted towards risk using its
- * GE value.
+ * GE value plus what it costs to repair.
  */
 final class RiskCalculator
 {
@@ -27,19 +27,28 @@ final class RiskCalculator
 		int quantity;
 		/** High alchemy value per unit; ranks items that have no GE price. */
 		long alchemyPrice;
-		/** GE value per unit, or 0 if it has none; what the risk is measured in. */
+		/** GE value per unit, or 0 if it has none. */
 		long gePrice;
+		/** Coins to repair one unit if it isn't kept, or 0 if it doesn't break. */
+		long repairCost;
 
 		/** Value per unit that the game ranks items by when choosing which to keep. */
 		long getKeepValue()
 		{
 			return gePrice > 0 ? gePrice : alchemyPrice;
 		}
+
+		/** What losing one unit costs the player. */
+		long getLossValue()
+		{
+			return gePrice + repairCost;
+		}
 	}
 
 	@Value
 	static class Result
 	{
+		/** GE value of everything carried. Leaves out repair costs, so the risk can be higher than this. */
 		long totalValue;
 		long risk;
 		List<Entry> kept;
@@ -65,9 +74,11 @@ final class RiskCalculator
 	static Result calculate(List<Entry> items, List<Entry> alwaysLost, int keepCount)
 	{
 		long total = 0;
+		long risk = 0;
 		for (Entry item : alwaysLost)
 		{
 			total += item.getGePrice() * item.getQuantity();
+			risk += item.getLossValue() * item.getQuantity();
 		}
 
 		List<Entry> units = new ArrayList<>();
@@ -78,11 +89,13 @@ final class RiskCalculator
 				continue;
 			}
 			total += item.getGePrice() * item.getQuantity();
+			risk += item.getLossValue() * item.getQuantity();
 
 			int candidates = Math.min(item.getQuantity(), keepCount);
 			for (int i = 0; i < candidates; i++)
 			{
-				units.add(new Entry(item.getName(), 1, item.getAlchemyPrice(), item.getGePrice()));
+				units.add(new Entry(item.getName(), 1, item.getAlchemyPrice(), item.getGePrice(),
+					item.getRepairCost()));
 			}
 		}
 
@@ -93,12 +106,11 @@ final class RiskCalculator
 			? new ArrayList<>(units.subList(0, keepCount))
 			: units;
 
-		long keptValue = 0;
 		for (Entry e : kept)
 		{
-			keptValue += e.getGePrice();
+			risk -= e.getLossValue();
 		}
 
-		return new Result(total, total - keptValue, Collections.unmodifiableList(kept));
+		return new Result(total, risk, Collections.unmodifiableList(kept));
 	}
 }

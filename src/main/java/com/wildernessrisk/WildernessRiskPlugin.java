@@ -177,11 +177,12 @@ public class WildernessRiskPlugin extends Plugin
 		final boolean highRisk = client.getWorldType().contains(WorldType.HIGH_RISK);
 		final int keepCount = RiskCalculator.keptItemCount(skulled, protectItem, highRisk);
 
+		final int wildernessLevel = WildernessLevel.get(client);
 		final List<RiskCalculator.Entry> entries = new ArrayList<>();
 		final List<RiskCalculator.Entry> alwaysLost = new ArrayList<>();
 		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		addContainer(entries, alwaysLost, inventory);
-		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.WORN));
+		addContainer(entries, alwaysLost, inventory, wildernessLevel);
+		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.WORN), wildernessLevel);
 
 		final boolean hasLootingBag = inventory != null && LootingBag.containsLootingBag(inventory);
 		if (hasLootingBag)
@@ -205,9 +206,9 @@ public class WildernessRiskPlugin extends Plugin
 		tier = newTier;
 	}
 
-	/** Adds the container's items to entries, and the contents of any rune pouch to alwaysLost. */
+	/** Adds the container's items to entries, and locked items and the contents of any rune pouch to alwaysLost. */
 	private void addContainer(List<RiskCalculator.Entry> entries, List<RiskCalculator.Entry> alwaysLost,
-		ItemContainer container)
+		ItemContainer container, int wildernessLevel)
 	{
 		if (container == null)
 		{
@@ -238,7 +239,16 @@ public class WildernessRiskPlugin extends Plugin
 				continue;
 			}
 
-			entries.add(toEntry(item));
+			final RepairCosts.Repair repair = RepairCosts.forItem(item.getId());
+			if (repair == null)
+			{
+				entries.add(toEntry(item));
+				continue;
+			}
+
+			// Locked items stay with the player without a kept slot, but always need repairing. "Always lost"
+			// here means the repair cost.
+			(repair.isLocked() ? alwaysLost : entries).add(toEntry(item, repair, wildernessLevel));
 		}
 	}
 
@@ -249,7 +259,21 @@ public class WildernessRiskPlugin extends Plugin
 			comp.getMembersName(),
 			item.getQuantity(),
 			comp.getHaPrice(),
-			itemManager.getItemPrice(item.getId()));
+			itemManager.getItemPrice(item.getId()),
+			0);
+	}
+
+	private RiskCalculator.Entry toEntry(Item item, RepairCosts.Repair repair, int wildernessLevel)
+	{
+		final ItemComposition comp = itemManager.getItemComposition(item.getId());
+		return new RiskCalculator.Entry(
+			comp.getMembersName(),
+			item.getQuantity(),
+			comp.getHaPrice(),
+			// Not getItemPrice(item): for a locked item that is the price of the parchment and the locking fee,
+			// which aren't lost on death.
+			repair.getOrnamentKitPrice(itemManager::getItemPrice),
+			repair.getCost(wildernessLevel, itemManager::getItemPrice));
 	}
 
 	private BufferedImage getSprite(RiskTier tier)
@@ -287,7 +311,7 @@ public class WildernessRiskPlugin extends Plugin
 			for (RiskCalculator.Entry e : result.getKept())
 			{
 				sb.append("</br>- ").append(e.getName())
-					.append(" (").append(QuantityFormatter.quantityToStackSize(e.getGePrice())).append(")");
+					.append(" (").append(QuantityFormatter.quantityToStackSize(e.getLossValue())).append(")");
 			}
 		}
 		return sb.toString();

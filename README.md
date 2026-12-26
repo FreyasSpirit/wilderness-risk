@@ -21,7 +21,7 @@ While you are in the Wilderness, a skull is drawn above your head. Its colour sh
 
 Hover over the skull for a breakdown:
 
-- **Risk**: the GE value you would lose on death
+- **Risk**: the GE value you would lose on death, plus the cost of repairing broken items
 - **Carried**: the total GE value of your inventory and equipment
 - **Skulled** and **Protect Item** status
 - **Looting bag**: whether its contents are counted, shown while you carry one
@@ -50,6 +50,9 @@ The plugin follows the game's item-keeping rules on death:
 - **Protect Item**: keeps 1 extra item. It is disabled on high-risk worlds.
 - **Rune pouch**: the runes inside are always lost to another player, even if the pouch is locked.
 - **Looting bag**: the bag and everything in it are always lost to another player.
+- **Untradeable items that break**, such as fire capes, defenders and void: the repair cost counts as risk unless the item is one of those you keep.
+- **Locked items**: these always count their repair cost, which is a flat 500K above level 20 Wilderness. The Trouver parchment stays on the item, so it isn't counted.
+- **Ornament kits** on defenders and void are lost when the item breaks, so their GE price is counted too.
 
 The game keeps your items with the highest Grand Exchange value, one item at a time. Items with no GE price are ranked by their alchemy value instead. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
 
@@ -67,6 +70,8 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 
 ## Limitations
 
-- **Untradeable items count as 0 GP**, because they have no GE price. The cost of reclaiming them or the coins they turn into on death is not included.
+- **Some untradeable items still count as 0 GP**, such as Moon armour, whose repair cost depends on your Smithing level, and quest rewards like barrows gloves.
+- **Untradeable items destroyed above level 20 Wilderness**, such as an unlocked infernal cape, count as their repair cost because they have no GE price.
+- Repair costs are copied from the [OSRS Wiki](https://oldschool.runescape.wiki/w/(broken)), so they can be out of date after a game update. The wiki doesn't say whether locked items use up a kept slot; the plugin assumes they don't.
 - Prices are RuneLite's latest snapshot, so a fast-moving item's price may lag behind the market.
 - **Check your looting bag to count its contents.** The game only sends them at certain times, such as when you check the bag, so the plugin uses what it last saw. Check it again after logging in or picking up loot.

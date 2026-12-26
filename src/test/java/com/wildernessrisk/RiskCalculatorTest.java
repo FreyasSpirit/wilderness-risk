@@ -12,7 +12,12 @@ public class RiskCalculatorTest
 
 	private static RiskCalculator.Entry item(String name, int qty, long alchemy, long ge)
 	{
-		return new RiskCalculator.Entry(name, qty, alchemy, ge);
+		return new RiskCalculator.Entry(name, qty, alchemy, ge, 0);
+	}
+
+	private static RiskCalculator.Entry breakable(String name, long alchemy, long ge, long repairCost)
+	{
+		return new RiskCalculator.Entry(name, 1, alchemy, ge, repairCost);
 	}
 
 	@Test
@@ -80,6 +85,45 @@ public class RiskCalculatorTest
 		assertEquals("Shield", r.getKept().get(0).getName());
 		assertEquals(300_000, r.getRisk());
 		assertEquals(300_100, r.getTotalValue());
+	}
+
+	@Test
+	public void repairCostCountsAsRiskButNotCarriedValue()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(
+			breakable("Fire cape", 60_000, 0, 150_000),
+			breakable("Dragon defender (t)", 40_000, 1_000_000, 240_000));
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 0);
+		assertEquals(1_390_000, r.getRisk());
+		assertEquals(1_000_000, r.getTotalValue());
+	}
+
+	@Test
+	public void keptItemNeedsNoRepair()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(breakable("Fire cape", 60_000, 0, 150_000));
+		assertEquals(0, RiskCalculator.calculate(items, NOTHING, 1).getRisk());
+	}
+
+	@Test
+	public void repairCostDoesNotAffectWhichItemsAreKept()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(
+			breakable("Fire cape", 60_000, 0, 150_000),
+			item("Rune item", 1, 50_000, 70_000));
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
+		assertEquals("Rune item", r.getKept().get(0).getName());
+		assertEquals(150_000, r.getRisk());
+	}
+
+	@Test
+	public void lockedItemIsRepairedWithoutUsingAKeptSlot()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(item("Whip", 1, 72_000, 1_500_000));
+		List<RiskCalculator.Entry> locked = Arrays.asList(breakable("Infernal cape (l)", 60_000, 0, 500_000));
+		RiskCalculator.Result r = RiskCalculator.calculate(items, locked, 1);
+		assertEquals("Whip", r.getKept().get(0).getName());
+		assertEquals(500_000, r.getRisk());
 	}
 
 	@Test
