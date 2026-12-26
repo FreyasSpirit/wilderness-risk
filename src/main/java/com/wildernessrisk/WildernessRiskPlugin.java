@@ -197,7 +197,7 @@ public class WildernessRiskPlugin extends Plugin
 			entries.add(new RiskCalculator.Entry(
 				comp.getMembersName(),
 				item.getQuantity(),
-				comp.getPrice(),
+				comp.getHaPrice(),
 				itemManager.getItemPrice(item.getId())
 			));
 		}

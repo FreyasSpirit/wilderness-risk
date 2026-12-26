@@ -9,9 +9,10 @@ import lombok.Value;
 /**
  * Works out what is kept and what is lost on a Wilderness death.
  * <p>
- * The game picks kept items by their store (alchemy base) value, one unit at a time,
- * so a stack can contribute at most one unit per kept slot. Everything not kept is
- * counted towards risk using its Grand Exchange value.
+ * The game keeps the items with the highest Grand Exchange value, using the alchemy value
+ * for items that have no GE price. It picks one unit at a time, so a stack can contribute
+ * at most one unit per kept slot. Everything not kept is counted towards risk using its
+ * GE value.
  */
 final class RiskCalculator
 {
@@ -24,10 +25,16 @@ final class RiskCalculator
 	{
 		String name;
 		int quantity;
-		/** Store value per unit; decides which items are kept. */
-		long storePrice;
-		/** GE value per unit; what the risk is measured in. */
+		/** High alchemy value per unit; ranks items that have no GE price. */
+		long alchemyPrice;
+		/** GE value per unit, or 0 if it has none; what the risk is measured in. */
 		long gePrice;
+
+		/** Value per unit that the game ranks items by when choosing which to keep. */
+		long getKeepValue()
+		{
+			return gePrice > 0 ? gePrice : alchemyPrice;
+		}
 	}
 
 	@Value
@@ -63,13 +70,12 @@ final class RiskCalculator
 			int candidates = Math.min(item.getQuantity(), keepCount);
 			for (int i = 0; i < candidates; i++)
 			{
-				units.add(new Entry(item.getName(), 1, item.getStorePrice(), item.getGePrice()));
+				units.add(new Entry(item.getName(), 1, item.getAlchemyPrice(), item.getGePrice()));
 			}
 		}
 
-		units.sort(Comparator.comparingLong(Entry::getStorePrice)
-			.thenComparingLong(Entry::getGePrice)
-			.reversed());
+		// The sort is stable, so items of equal value stay in inventory order, as in the game.
+		units.sort(Comparator.comparingLong(Entry::getKeepValue).reversed());
 
 		List<Entry> kept = units.size() > keepCount
 			? new ArrayList<>(units.subList(0, keepCount))

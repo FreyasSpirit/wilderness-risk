@@ -7,9 +7,9 @@ import org.junit.Test;
 
 public class RiskCalculatorTest
 {
-	private static RiskCalculator.Entry item(String name, int qty, long store, long ge)
+	private static RiskCalculator.Entry item(String name, int qty, long alchemy, long ge)
 	{
-		return new RiskCalculator.Entry(name, qty, store, ge);
+		return new RiskCalculator.Entry(name, qty, alchemy, ge);
 	}
 
 	@Test
@@ -34,15 +34,36 @@ public class RiskCalculatorTest
 	}
 
 	@Test
-	public void keptChosenByStoreValueNotGe()
+	public void keptChosenByGeValueNotAlchemy()
 	{
-		// Bow has the higher GE price but lower store value, so the shield is kept instead.
+		// The shield has the higher alchemy value, but the bow's GE price is what counts.
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Bow", 1, 100, 5_000_000),
 			item("Shield", 1, 50_000, 100_000));
 		RiskCalculator.Result r = RiskCalculator.calculate(items, 1);
-		assertEquals("Shield", r.getKept().get(0).getName());
-		assertEquals(5_000_000, r.getRisk());
+		assertEquals("Bow", r.getKept().get(0).getName());
+		assertEquals(100_000, r.getRisk());
+	}
+
+	@Test
+	public void itemWithoutGePriceIsRankedByAlchemyValue()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(
+			item("Shield", 1, 50_000, 40_000),
+			item("Untradeable cape", 1, 60_000, 0));
+		RiskCalculator.Result r = RiskCalculator.calculate(items, 1);
+		assertEquals("Untradeable cape", r.getKept().get(0).getName());
+		assertEquals(40_000, r.getRisk());
+	}
+
+	@Test
+	public void equalValuesAreKeptInInventoryOrder()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(
+			item("First", 1, 10, 1_000),
+			item("Second", 1, 20, 1_000));
+		RiskCalculator.Result r = RiskCalculator.calculate(items, 1);
+		assertEquals("First", r.getKept().get(0).getName());
 	}
 
 	@Test
@@ -52,7 +73,7 @@ public class RiskCalculatorTest
 			item("Dragon dart", 1000, 5_000, 2_000),
 			item("Rune scimitar", 1, 25_600, 15_000));
 		RiskCalculator.Result r = RiskCalculator.calculate(items, 3);
-		// 3 darts kept (store 5000 each) — scimitar is higher so it's kept first, plus 2 darts.
+		// The scimitar is worth more so it's kept first, plus 2 darts.
 		assertEquals(3, r.getKept().size());
 		assertEquals("Rune scimitar", r.getKept().get(0).getName());
 		assertEquals(998 * 2_000, r.getRisk());

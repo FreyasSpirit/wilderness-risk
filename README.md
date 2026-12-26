@@ -48,7 +48,7 @@ The plugin follows the game's item-keeping rules on death:
 - **Skulled**: you keep nothing.
 - **Protect Item**: keeps 1 extra item. It is disabled on high-risk worlds.
 
-The game decides which items to keep by their store value, one item at a time. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
+The game keeps your items with the highest Grand Exchange value, one item at a time. Items with no GE price are ranked by their alchemy value instead. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
 
 GE prices come from RuneLite's own price data, the same prices used for bank value and loot tracker totals. The plugin makes no network requests of its own.
 
