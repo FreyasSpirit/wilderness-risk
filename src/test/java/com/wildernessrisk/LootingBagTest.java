@@ -75,7 +75,6 @@ public class LootingBagTest
 	{
 		openBagWindow("Value: -");
 		lootingBag.checkForEmptyBag(client);
-		lootingBag.checkForEmptyBag(client);
 
 		assertTrue(lootingBag.isKnown());
 		assertEquals(Collections.emptyList(), lootingBag.getItems());
@@ -108,8 +107,9 @@ public class LootingBagTest
 	public void emptiedBagIsKnownToBeEmptyWhenChecked()
 	{
 		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(BLOOD_RUNES));
-		openBagWindow("Value: -");
+		// The loot was sent on an earlier tick, before the bag was emptied.
 		lootingBag.checkForEmptyBag(client);
+		openBagWindow("Value: -");
 		lootingBag.checkForEmptyBag(client);
 
 		assertTrue(lootingBag.isKnown());
@@ -120,7 +120,6 @@ public class LootingBagTest
 	public void itemAddedWhileTheEmptyWindowIsOpenIsKept()
 	{
 		openBagWindow("Value: -");
-		lootingBag.checkForEmptyBag(client);
 		lootingBag.checkForEmptyBag(client);
 		lootingBag.addItem(ItemID.BLOODRUNE, 500);
 		lootingBag.checkForEmptyBag(client);

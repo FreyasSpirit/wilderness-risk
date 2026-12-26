@@ -24,14 +24,14 @@ final class LootingBag
 	private static final String CONTAINERS_EMPTIED_MESSAGE = "You empty all of your containers into the bank.";
 	/** Total shown in the bag's window when nothing is in it. */
 	private static final String EMPTY_TOTAL = "Value: -";
-	/** Ticks the window must say it is empty before that is trusted, because the text can lag while it loads. */
-	private static final int EMPTY_CONFIRM_TICKS = 2;
 
 	// null means the contents are unknown.
 	private List<Item> contents;
 	/** Whether items have been added by addItem since the game last sent the contents. */
 	private boolean estimated;
-	private int ticksShownEmpty;
+	private boolean emptyWindowWasOpen;
+	/** Whether the game has sent the contents since the last call to checkForEmptyBag. */
+	private boolean containerJustSent;
 
 	/** Returns whether the item is a looting bag, open or closed. */
 	static boolean isLootingBag(int itemId)
@@ -60,6 +60,7 @@ final class LootingBag
 		if (containerId == InventoryID.LOOTING_BAG)
 		{
 			setContents(copyItems(container));
+			containerJustSent = true;
 		}
 		else if (containerId == InventoryID.INV && !containsLootingBag(container))
 		{
@@ -75,19 +76,19 @@ final class LootingBag
 	void checkForEmptyBag(Client client)
 	{
 		final Widget total = client.getWidget(InterfaceID.WildernessLootingbag.TOTAL);
-		if (total == null || total.isHidden() || !EMPTY_TOTAL.equalsIgnoreCase(total.getText()))
-		{
-			ticksShownEmpty = 0;
-			return;
-		}
+		final boolean emptyWindowIsOpen =
+			total != null && !total.isHidden() && EMPTY_TOTAL.equalsIgnoreCase(total.getText());
+		// Only when the window opens: if it stays open, its text doesn't change when an item is picked up.
+		final boolean justOpened = emptyWindowIsOpen && !emptyWindowWasOpen;
 
-		// Only once per opening: if the window stays open, its text doesn't change when an item is picked up.
-		// The client's own container isn't used, because it can still hold items from before the bag was emptied.
-		ticksShownEmpty++;
-		if (ticksShownEmpty == EMPTY_CONFIRM_TICKS)
+		// The text can lag while the window loads, so contents sent in the same tick win. The client's stored
+		// container isn't used, because it can still hold items from before the bag was emptied.
+		if (justOpened && !containerJustSent)
 		{
 			setEmpty();
 		}
+		emptyWindowWasOpen = emptyWindowIsOpen;
+		containerJustSent = false;
 	}
 
 	/** Records that the bag has nothing in it. */
