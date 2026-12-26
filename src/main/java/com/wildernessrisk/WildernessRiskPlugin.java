@@ -162,7 +162,7 @@ public class WildernessRiskPlugin extends Plugin
 		// Dialog clicks don't count as doing something else: they choose how many to deposit.
 		if (action != MenuAction.WIDGET_CONTINUE)
 		{
-			lootingBagTracker.onOtherClick(tick);
+			lootingBagTracker.onOtherClick(event.getWidget() != null, tick);
 		}
 	}
 

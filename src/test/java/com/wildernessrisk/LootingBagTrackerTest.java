@@ -104,7 +104,7 @@ public class LootingBagTrackerTest
 	public void clickIsForgottenAfterThePlayerDoesSomethingElse()
 	{
 		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
-		tracker.onOtherClick(tick);
+		tracker.onOtherClick(false, tick);
 		nextTick(OPEN_BAG);
 		nextTick(OPEN_BAG);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
@@ -115,9 +115,55 @@ public class LootingBagTrackerTest
 	}
 
 	@Test
+	public void interfaceClicksDoNotStopTakingAnItem()
+	{
+		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
+		tracker.onOtherClick(true, tick);
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+
+		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
+	}
+
+	@Test
+	public void interfaceClickCancelsAnUnfinishedDeposit()
+	{
+		Item sharks = new Item(ItemID.SHARK, 1);
+		nextTick(OPEN_BAG, sharks, sharks);
+		tracker.onUsedOnBag(ItemID.SHARK, tick);
+		tracker.onOtherClick(true, tick);
+		nextTick(OPEN_BAG, sharks, sharks);
+		nextTick(OPEN_BAG, sharks, sharks);
+		// Eaten, not deposited.
+		nextTick(OPEN_BAG, sharks);
+
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
 	public void telegrabWorksFromADistance()
 	{
 		tracker.onTakeClicked(ItemID.COINS, TILE, true, tick);
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, FAR_TILE);
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
+
+		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
+	}
+
+	@Test
+	public void telegrabStillCountsAfterClickingElsewhereDuringTheCast()
+	{
+		tracker.onTakeClicked(ItemID.COINS, TILE, true, tick);
+		tracker.onOtherClick(false, tick);
+		for (int i = 0; i < 5; i++)
+		{
+			nextTick(OPEN_BAG);
+		}
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, FAR_TILE);
 		nextTick(OPEN_BAG);
 		nextTick(OPEN_BAG);

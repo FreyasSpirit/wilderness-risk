@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.coords.WorldPoint;
@@ -16,11 +17,14 @@ import net.runelite.api.gameval.ItemID;
  * An item the player takes, but which doesn't reach their inventory, must have gone into the open bag. An item used on
  * the bag went in if it then left the inventory. Mistakes last only until the bag is next checked.
  */
+@Slf4j
 @RequiredArgsConstructor
 final class LootingBagTracker
 {
 	/** How long an earlier click still counts after a newer one, because the game responds a little later. */
 	private static final int CLICK_GRACE_TICKS = 2;
+	/** The same for Telekinetic Grab, which can't be cancelled once cast and takes several ticks to land. */
+	private static final int TELEGRAB_GRACE_TICKS = 10;
 	/** Ticks to wait after an item leaves the ground for it to reach the inventory. */
 	private static final int INVENTORY_DELAY_TICKS = 1;
 	/** Items on tables are taken from the next tile. */
@@ -57,23 +61,34 @@ final class LootingBagTracker
 	/** Records a click to take an item from the ground, by hand or with Telekinetic Grab. */
 	void onTakeClicked(int itemId, WorldPoint location, boolean telegrab, int tick)
 	{
-		onOtherClick(tick);
+		onOtherClick(false, tick);
 		clicks.add(new Click(itemId, location, telegrab));
+		log.debug("Tick {}: taking item {} at {}, telegrab: {}", tick, itemId, location, telegrab);
 	}
 
 	/** Records that an inventory item was used on the bag. */
 	void onUsedOnBag(int itemId, int tick)
 	{
-		onOtherClick(tick);
+		onOtherClick(true, tick);
 		clicks.add(new Click(itemId, null, false));
 	}
 
-	/** Records any click that replaces what the player was doing. */
-	void onOtherClick(int tick)
+	/**
+	 * Records any other click, which may replace what the player was doing.
+	 *
+	 * @param onInterface whether it was on an interface, such as a side panel tab, instead of in the game world
+	 */
+	void onOtherClick(boolean onInterface, int tick)
 	{
 		for (Click click : clicks)
 		{
-			click.expiryTick = Math.min(click.expiryTick, tick + CLICK_GRACE_TICKS);
+			// Interface clicks don't stop the player taking an item, but they can close the deposit menu.
+			if (onInterface && click.groundLocation != null)
+			{
+				continue;
+			}
+			final int graceTicks = click.telegrab ? TELEGRAB_GRACE_TICKS : CLICK_GRACE_TICKS;
+			click.expiryTick = Math.min(click.expiryTick, tick + graceTicks);
 		}
 	}
 
@@ -94,6 +109,7 @@ final class LootingBagTracker
 			{
 				iterator.remove();
 				pickups.add(new Pickup(itemId, quantity, count(previousInventory, itemId)));
+				log.debug("Took {} of item {} from {}", quantity, itemId, location);
 				return;
 			}
 		}
@@ -135,6 +151,7 @@ final class LootingBagTracker
 			iterator.remove();
 
 			final int reachedInventory = Math.max(0, count(inventory, pickup.itemId) - pickup.inventoryCountBefore);
+			log.debug("{} of {} of item {} reached the inventory", reachedInventory, pickup.quantity, pickup.itemId);
 			lootingBag.addItem(pickup.itemId, pickup.quantity - reachedInventory);
 		}
 	}
