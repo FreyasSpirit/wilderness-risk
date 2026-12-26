@@ -260,7 +260,8 @@ public class WildernessRiskPlugin extends Plugin
 			item.getQuantity(),
 			comp.getHaPrice(),
 			itemManager.getItemPrice(item.getId()),
-			0);
+			0,
+			false);
 	}
 
 	private RiskCalculator.Entry toEntry(Item item, RepairCosts.Repair repair, int wildernessLevel)
@@ -273,7 +274,8 @@ public class WildernessRiskPlugin extends Plugin
 			// Not getItemPrice(item): for a locked item that is the price of the parchment and the locking fee,
 			// which aren't lost on death.
 			repair.getOrnamentKitPrice(itemManager::getItemPrice),
-			repair.getCost(wildernessLevel, itemManager::getItemPrice));
+			repair.getCost(wildernessLevel, itemManager::getItemPrice),
+			repair.isDestroyedAt(wildernessLevel));
 	}
 
 	private BufferedImage getSprite(RiskTier tier)
@@ -288,6 +290,14 @@ public class WildernessRiskPlugin extends Plugin
 		final StringBuilder sb = new StringBuilder();
 		sb.append("Risk: ").append(QuantityFormatter.formatNumber(result.getRisk())).append(" gp");
 		sb.append("</br>Carried: ").append(QuantityFormatter.formatNumber(result.getTotalValue())).append(" gp");
+		if (result.getRepairCost() > 0)
+		{
+			sb.append("</br>Repairs: ").append(QuantityFormatter.formatNumber(result.getRepairCost())).append(" gp");
+		}
+		if (!result.getDestroyed().isEmpty())
+		{
+			sb.append("</br>Lost for good: ").append(String.join(", ", result.getDestroyed()));
+		}
 		sb.append("</br>Skulled: ").append(skulled ? "Yes" : "No");
 		sb.append("</br>Protect Item: ");
 		if (highRisk)

@@ -12,12 +12,17 @@ public class RiskCalculatorTest
 
 	private static RiskCalculator.Entry item(String name, int qty, long alchemy, long ge)
 	{
-		return new RiskCalculator.Entry(name, qty, alchemy, ge, 0);
+		return new RiskCalculator.Entry(name, qty, alchemy, ge, 0, false);
 	}
 
 	private static RiskCalculator.Entry breakable(String name, long alchemy, long ge, long repairCost)
 	{
-		return new RiskCalculator.Entry(name, 1, alchemy, ge, repairCost);
+		return new RiskCalculator.Entry(name, 1, alchemy, ge, repairCost, false);
+	}
+
+	private static RiskCalculator.Entry destroyable(String name, long alchemy)
+	{
+		return new RiskCalculator.Entry(name, 1, alchemy, 0, 225_000, true);
 	}
 
 	@Test
@@ -95,6 +100,7 @@ public class RiskCalculatorTest
 			breakable("Dragon defender (t)", 40_000, 1_000_000, 240_000));
 		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 0);
 		assertEquals(1_390_000, r.getRisk());
+		assertEquals(390_000, r.getRepairCost());
 		assertEquals(1_000_000, r.getTotalValue());
 	}
 
@@ -102,7 +108,9 @@ public class RiskCalculatorTest
 	public void keptItemNeedsNoRepair()
 	{
 		List<RiskCalculator.Entry> items = Arrays.asList(breakable("Fire cape", 60_000, 0, 150_000));
-		assertEquals(0, RiskCalculator.calculate(items, NOTHING, 1).getRisk());
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
+		assertEquals(0, r.getRisk());
+		assertEquals(0, r.getRepairCost());
 	}
 
 	@Test
@@ -124,6 +132,23 @@ public class RiskCalculatorTest
 		RiskCalculator.Result r = RiskCalculator.calculate(items, locked, 1);
 		assertEquals("Whip", r.getKept().get(0).getName());
 		assertEquals(500_000, r.getRisk());
+		assertEquals(500_000, r.getRepairCost());
+	}
+
+	@Test
+	public void destroyedListsOnlyItemsThatAreNotKept()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(
+			destroyable("Infernal cape", 60_000),
+			destroyable("Fighter torso", 50_000),
+			destroyable("Infernal cape", 60_000),
+			breakable("Fire cape", 40_000, 0, 150_000));
+		assertEquals(
+			Arrays.asList("Infernal cape", "Fighter torso", "Infernal cape"),
+			RiskCalculator.calculate(items, NOTHING, 0).getDestroyed());
+		assertEquals(
+			Arrays.asList("Fighter torso", "Infernal cape"),
+			RiskCalculator.calculate(items, NOTHING, 1).getDestroyed());
 	}
 
 	@Test

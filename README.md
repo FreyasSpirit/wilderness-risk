@@ -23,6 +23,8 @@ Hover over the skull for a breakdown:
 
 - **Risk**: the GE value you would lose on death, plus the cost of repairing broken items
 - **Carried**: the total GE value of your inventory and equipment
+- **Repairs**: how much of the risk is repair costs, shown when there are any
+- **Lost for good**: untradeable items you would lose permanently, such as an unlocked infernal cape above level 20 Wilderness
 - **Skulled** and **Protect Item** status
 - **Looting bag**: whether its contents are counted, shown while you carry one
 - **Kept**: which items you would keep (optional)

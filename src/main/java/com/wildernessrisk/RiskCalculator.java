@@ -31,6 +31,8 @@ final class RiskCalculator
 		long gePrice;
 		/** Coins to repair one unit if it isn't kept, or 0 if it doesn't break. */
 		long repairCost;
+		/** Whether the item is gone for good if it isn't kept, instead of breaking. */
+		boolean destroyed;
 
 		/** Value per unit that the game ranks items by when choosing which to keep. */
 		long getKeepValue()
@@ -51,7 +53,11 @@ final class RiskCalculator
 		/** GE value of everything carried. Leaves out repair costs, so the risk can be higher than this. */
 		long totalValue;
 		long risk;
+		/** The part of the risk that is repair costs. */
+		long repairCost;
 		List<Entry> kept;
+		/** Names of the items that would be destroyed. */
+		List<String> destroyed;
 	}
 
 	static int keptItemCount(boolean skulled, boolean protectItem, boolean highRiskWorld)
@@ -75,12 +81,15 @@ final class RiskCalculator
 	{
 		long total = 0;
 		long risk = 0;
+		long repairCost = 0;
 		for (Entry item : alwaysLost)
 		{
 			total += item.getGePrice() * item.getQuantity();
 			risk += item.getLossValue() * item.getQuantity();
+			repairCost += item.getRepairCost() * item.getQuantity();
 		}
 
+		List<String> destroyed = new ArrayList<>();
 		List<Entry> units = new ArrayList<>();
 		for (Entry item : items)
 		{
@@ -90,12 +99,17 @@ final class RiskCalculator
 			}
 			total += item.getGePrice() * item.getQuantity();
 			risk += item.getLossValue() * item.getQuantity();
+			repairCost += item.getRepairCost() * item.getQuantity();
+			if (item.isDestroyed())
+			{
+				destroyed.add(item.getName());
+			}
 
 			int candidates = Math.min(item.getQuantity(), keepCount);
 			for (int i = 0; i < candidates; i++)
 			{
 				units.add(new Entry(item.getName(), 1, item.getAlchemyPrice(), item.getGePrice(),
-					item.getRepairCost()));
+					item.getRepairCost(), item.isDestroyed()));
 			}
 		}
 
@@ -109,8 +123,15 @@ final class RiskCalculator
 		for (Entry e : kept)
 		{
 			risk -= e.getLossValue();
+			repairCost -= e.getRepairCost();
+			if (e.isDestroyed())
+			{
+				// Removes one copy of the name, so a second identical item is still listed.
+				destroyed.remove(e.getName());
+			}
 		}
 
-		return new Result(total, risk, Collections.unmodifiableList(kept));
+		return new Result(total, risk, repairCost, Collections.unmodifiableList(kept),
+			Collections.unmodifiableList(destroyed));
 	}
 }
