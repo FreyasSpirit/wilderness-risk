@@ -10,11 +10,11 @@ While you are in the Wilderness, a skull is drawn above your head. Its colour sh
 
 <table align="center">
   <tr>
-    <td align="center"><img src="docs/example-brown.png" height="230" alt="Player with a brown skull above their head and the amount 49.1K shown above it"></td>
-    <td align="center"><img src="docs/example-red.png" height="230" alt="Player with a red skull above their head and the amount 373M shown above it"></td>
+    <td align="center"><img src="docs/example-brown.png" width="240" alt="Player with a brown skull above their head and the amount 48.6K shown above it"></td>
+    <td align="center"><img src="docs/example-red.png" width="240" alt="Player with a red skull above their head and the amount 373M shown above it"></td>
   </tr>
   <tr>
-    <td align="center">Low risk: 49.1K (brown)</td>
+    <td align="center">Low risk: 48.6K (brown)</td>
     <td align="center">High risk: 373M (red)</td>
   </tr>
 </table>
