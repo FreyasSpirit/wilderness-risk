@@ -8,6 +8,17 @@ A [RuneLite](https://runelite.net) plugin that shows how much GP you would lose 
 
 While you are in the Wilderness, a skull is drawn above your head. Its colour shows how much you are risking, and the amount is shown just above it. If you already have a PK skull or an overhead prayer, the risk skull sits above them.
 
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/example-brown.png" height="230" alt="Player with a brown skull above their head and the amount 49.1K shown above it"></td>
+    <td align="center"><img src="docs/example-red.png" height="230" alt="Player with a red skull above their head and the amount 373M shown above it"></td>
+  </tr>
+  <tr>
+    <td align="center">Low risk: 49.1K (brown)</td>
+    <td align="center">High risk: 373M (red)</td>
+  </tr>
+</table>
+
 Hover over the skull for a breakdown:
 
 - **Risk**: the GE value you would lose on death
