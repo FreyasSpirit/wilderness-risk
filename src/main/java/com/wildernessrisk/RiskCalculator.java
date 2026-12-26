@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import lombok.Value;
+import lombok.With;
 
 /**
  * Works out what is kept and what is lost on a Wilderness death.
@@ -24,6 +25,7 @@ final class RiskCalculator
 	static class Entry
 	{
 		String name;
+		@With
 		int quantity;
 		/** High alchemy value per unit; ranks items that have no GE price. */
 		long alchemyPrice;
@@ -86,12 +88,10 @@ final class RiskCalculator
 	static Result calculate(List<Entry> items, List<Entry> alwaysLost, int keepCount)
 	{
 		long total = 0;
-		long risk = 0;
 		long repairCost = 0;
 		for (Entry item : alwaysLost)
 		{
 			total += item.getGePrice() * item.getQuantity();
-			risk += item.getLossValue() * item.getQuantity();
 			repairCost += item.getRepairCost() * item.getQuantity();
 		}
 
@@ -104,7 +104,6 @@ final class RiskCalculator
 				continue;
 			}
 			total += item.getGePrice() * item.getQuantity();
-			risk += item.getLossValue() * item.getQuantity();
 			repairCost += item.getRepairCost() * item.getQuantity();
 			if (item.isDestroyed())
 			{
@@ -114,8 +113,7 @@ final class RiskCalculator
 			int candidates = Math.min(item.getQuantity(), keepCount);
 			for (int i = 0; i < candidates; i++)
 			{
-				units.add(new Entry(item.getName(), 1, item.getAlchemyPrice(), item.getGePrice(),
-					item.getRepairCost(), item.isDestroyed()));
+				units.add(item.withQuantity(1));
 			}
 		}
 
@@ -126,9 +124,10 @@ final class RiskCalculator
 			? new ArrayList<>(units.subList(0, keepCount))
 			: units;
 
+		long keptValue = 0;
 		for (Entry e : kept)
 		{
-			risk -= e.getLossValue();
+			keptValue += e.getGePrice();
 			repairCost -= e.getRepairCost();
 			if (e.isDestroyed())
 			{
@@ -137,6 +136,7 @@ final class RiskCalculator
 			}
 		}
 
+		final long risk = total - keptValue + repairCost;
 		return new Result(total, risk, repairCost, Collections.unmodifiableList(kept),
 			Collections.unmodifiableList(destroyed));
 	}

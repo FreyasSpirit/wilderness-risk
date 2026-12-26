@@ -152,13 +152,6 @@ final class LootingBag
 	/** Returns whether the inventory has a looting bag in it. */
 	static boolean containsLootingBag(ItemContainer inventory)
 	{
-		for (Item item : inventory.getItems())
-		{
-			if (isLootingBag(item.getId()))
-			{
-				return true;
-			}
-		}
-		return false;
+		return inventory.contains(ItemID.LOOTING_BAG) || inventory.contains(ItemID.LOOTING_BAG_OPEN);
 	}
 }

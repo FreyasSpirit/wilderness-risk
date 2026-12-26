@@ -1,14 +1,12 @@
 package com.wildernessrisk;
 
+import static com.wildernessrisk.ItemContainers.containerOf;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import java.util.Arrays;
 import java.util.Collections;
 import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -27,17 +25,17 @@ public class LootingBagTrackerTest
 	private final LootingBagTracker tracker = new LootingBagTracker(lootingBag);
 	private int tick;
 
-	private static ItemContainer containerOf(Item... items)
-	{
-		ItemContainer container = mock(ItemContainer.class);
-		when(container.getItems()).thenReturn(items);
-		return container;
-	}
-
 	private void nextTick(Item... inventory)
 	{
 		tick++;
 		tracker.onGameTick(containerOf(inventory), tick);
+	}
+
+	/** Waits until an item that left the ground has been counted as in either the inventory or the bag. */
+	private void waitForPickup()
+	{
+		nextTick(OPEN_BAG);
+		nextTick(OPEN_BAG);
 	}
 
 	@Before
@@ -52,8 +50,7 @@ public class LootingBagTrackerTest
 	{
 		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
 		assertTrue(lootingBag.isEstimated());
@@ -80,8 +77,7 @@ public class LootingBagTrackerTest
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
 		nextTick(OPEN_BAG);
 		tracker.onItemDespawned(ItemID.BLOODRUNE, 5, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Arrays.asList(TEN_COINS, new Item(ItemID.BLOODRUNE, 5)), lootingBag.getItems());
 	}
@@ -94,8 +90,7 @@ public class LootingBagTrackerTest
 		// Clicked, but someone else took it while the player was still walking there.
 		tracker.onTakeClicked(ItemID.BLOODRUNE, TILE, false, tick);
 		tracker.onItemDespawned(ItemID.BLOODRUNE, 5, TILE, FAR_TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.emptyList(), lootingBag.getItems());
 	}
@@ -108,8 +103,7 @@ public class LootingBagTrackerTest
 		nextTick(OPEN_BAG);
 		nextTick(OPEN_BAG);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.emptyList(), lootingBag.getItems());
 	}
@@ -123,8 +117,7 @@ public class LootingBagTrackerTest
 		nextTick(OPEN_BAG);
 		nextTick(OPEN_BAG);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
 	}
@@ -149,8 +142,7 @@ public class LootingBagTrackerTest
 	{
 		tracker.onTakeClicked(ItemID.COINS, TILE, true, tick);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, FAR_TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
 	}
@@ -165,8 +157,7 @@ public class LootingBagTrackerTest
 			nextTick(OPEN_BAG);
 		}
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, FAR_TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
 	}
@@ -202,10 +193,8 @@ public class LootingBagTrackerTest
 	{
 		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(TEN_COINS));
-		tracker.onBagUpdated();
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		tracker.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(TEN_COINS));
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
 		assertFalse(lootingBag.isEstimated());
@@ -217,10 +206,8 @@ public class LootingBagTrackerTest
 		Item bloodRunes = new Item(ItemID.BLOODRUNE, 500);
 		nextTick(OPEN_BAG, bloodRunes);
 		tracker.onUsedOnBag(ItemID.BLOODRUNE, tick);
-		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(bloodRunes));
-		tracker.onBagUpdated();
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		tracker.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(bloodRunes));
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(bloodRunes), lootingBag.getItems());
 	}
@@ -259,8 +246,7 @@ public class LootingBagTrackerTest
 			nextTick(OPEN_BAG);
 		}
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Collections.singletonList(TEN_COINS), lootingBag.getItems());
 	}
@@ -273,10 +259,29 @@ public class LootingBagTrackerTest
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
 		nextTick(OPEN_BAG);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertEquals(Arrays.asList(TEN_COINS, TEN_COINS), lootingBag.getItems());
+	}
+
+	@Test
+	public void emptyingTheBagDiscardsEarlierPickups()
+	{
+		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
+		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
+		tracker.onBagEmptied();
+		waitForPickup();
+
+		assertTrue(lootingBag.isKnown());
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
+	public void resetForgetsTheBag()
+	{
+		tracker.reset();
+
+		assertFalse(lootingBag.isKnown());
 	}
 
 	@Test
@@ -285,8 +290,7 @@ public class LootingBagTrackerTest
 		lootingBag.forget();
 		tracker.onTakeClicked(ItemID.COINS, TILE, false, tick);
 		tracker.onItemDespawned(ItemID.COINS, 10, TILE, TILE);
-		nextTick(OPEN_BAG);
-		nextTick(OPEN_BAG);
+		waitForPickup();
 
 		assertFalse(lootingBag.isKnown());
 		assertEquals(Collections.emptyList(), lootingBag.getItems());

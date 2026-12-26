@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 
 /**
@@ -36,7 +37,7 @@ final class LootingBagTracker
 	private final List<Pickup> pickups = new ArrayList<>();
 	/** The inventory at the end of the previous tick. */
 	private Item[] previousInventory = new Item[0];
-	/** Whether the game has sent the bag's contents since the previous tick. */
+	/** Whether the game has sent the bag's contents, or said it was emptied, since the previous tick. */
 	private boolean bagUpdated;
 	private int lastTick;
 
@@ -49,6 +50,13 @@ final class LootingBagTracker
 		private final WorldPoint groundLocation;
 		private final boolean telegrab;
 		private int expiryTick = Integer.MAX_VALUE;
+
+		/** Makes the click stop counting after a grace period from the given tick, unless it already expires sooner. */
+		private void expireAfter(int tick)
+		{
+			final int graceTicks = telegrab ? TELEGRAB_GRACE_TICKS : CLICK_GRACE_TICKS;
+			expiryTick = Math.min(expiryTick, tick + graceTicks);
+		}
 	}
 
 	/** An item the player picked up that is in either the inventory or the bag. */
@@ -91,8 +99,7 @@ final class LootingBagTracker
 			{
 				continue;
 			}
-			final int graceTicks = click.telegrab ? TELEGRAB_GRACE_TICKS : CLICK_GRACE_TICKS;
-			click.expiryTick = Math.min(click.expiryTick, tick + graceTicks);
+			click.expireAfter(tick);
 		}
 	}
 
@@ -126,9 +133,20 @@ final class LootingBagTracker
 		}
 	}
 
-	/** Records that the game has just sent the bag's contents, which include anything added up to now. */
-	void onBagUpdated()
+	/** Updates the bag after an item container has changed. */
+	void onContainerChanged(int containerId, ItemContainer container)
 	{
+		lootingBag.onContainerChanged(containerId, container);
+		if (containerId == InventoryID.LOOTING_BAG)
+		{
+			bagUpdated = true;
+		}
+	}
+
+	/** Records that the game said the bag was emptied. */
+	void onBagEmptied()
+	{
+		lootingBag.setEmpty();
 		bagUpdated = true;
 	}
 
@@ -148,9 +166,10 @@ final class LootingBagTracker
 		previousInventory = inventory.clone();
 	}
 
-	/** Forgets everything, for example because another account may log in. */
+	/** Forgets everything, including the bag's contents, for example because another account may log in. */
 	void reset()
 	{
+		lootingBag.forget();
 		clicks.clear();
 		pickups.clear();
 		previousInventory = new Item[0];
@@ -167,8 +186,7 @@ final class LootingBagTracker
 		{
 			if (click.itemId == taken.itemId && taken.groundLocation.equals(click.groundLocation))
 			{
-				final int graceTicks = click.telegrab ? TELEGRAB_GRACE_TICKS : CLICK_GRACE_TICKS;
-				click.expiryTick = Math.min(click.expiryTick, lastTick + 1 + graceTicks);
+				click.expireAfter(lastTick + 1);
 			}
 		}
 	}

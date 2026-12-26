@@ -1,5 +1,6 @@
 package com.wildernessrisk;
 
+import static com.wildernessrisk.ItemContainers.containerOf;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -8,7 +9,6 @@ import static org.mockito.Mockito.when;
 import java.util.Collections;
 import net.runelite.api.Client;
 import net.runelite.api.Item;
-import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -22,13 +22,6 @@ public class LootingBagTest
 
 	private final LootingBag lootingBag = new LootingBag();
 	private final Client client = mock(Client.class);
-
-	private static ItemContainer containerOf(Item... items)
-	{
-		ItemContainer container = mock(ItemContainer.class);
-		when(container.getItems()).thenReturn(items);
-		return container;
-	}
 
 	private void openBagWindow(String totalText)
 	{

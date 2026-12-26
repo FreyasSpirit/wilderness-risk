@@ -105,7 +105,6 @@ public class WildernessRiskPlugin extends Plugin
 	{
 		overlayManager.remove(overlay);
 		clear();
-		lootingBag.forget();
 		lootingBagTracker.reset();
 	}
 
@@ -119,7 +118,6 @@ public class WildernessRiskPlugin extends Plugin
 		// Not on every state change: LOADING also happens when walking between map regions.
 		if (event.getGameState() == GameState.LOGIN_SCREEN)
 		{
-			lootingBag.forget();
 			lootingBagTracker.reset();
 		}
 	}
@@ -127,11 +125,7 @@ public class WildernessRiskPlugin extends Plugin
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
-		lootingBag.onContainerChanged(event.getContainerId(), event.getItemContainer());
-		if (event.getContainerId() == InventoryID.LOOTING_BAG)
-		{
-			lootingBagTracker.onBagUpdated();
-		}
+		lootingBagTracker.onContainerChanged(event.getContainerId(), event.getItemContainer());
 	}
 
 	@Subscribe
@@ -139,8 +133,7 @@ public class WildernessRiskPlugin extends Plugin
 	{
 		if (event.getType() == ChatMessageType.GAMEMESSAGE && LootingBag.isEmptiedMessage(event.getMessage()))
 		{
-			lootingBag.setEmpty();
-			lootingBagTracker.onBagUpdated();
+			lootingBagTracker.onBagEmptied();
 		}
 	}
 
@@ -353,28 +346,25 @@ public class WildernessRiskPlugin extends Plugin
 
 	private RiskCalculator.Entry toEntry(Item item)
 	{
-		final ItemComposition comp = itemManager.getItemComposition(item.getId());
-		return new RiskCalculator.Entry(
-			comp.getMembersName(),
-			item.getQuantity(),
-			comp.getHaPrice(),
-			itemManager.getItemPrice(item.getId()),
-			0,
-			false);
+		return toEntry(item, itemManager.getItemPrice(item.getId()), 0, false);
 	}
 
 	private RiskCalculator.Entry toEntry(Item item, RepairCosts.Repair repair, int wildernessLevel)
 	{
-		final ItemComposition comp = itemManager.getItemComposition(item.getId());
-		return new RiskCalculator.Entry(
-			comp.getMembersName(),
-			item.getQuantity(),
-			comp.getHaPrice(),
+		return toEntry(
+			item,
 			// Not getItemPrice(item): for a locked item that is the price of the parchment and the locking fee,
 			// which aren't lost on death.
 			repair.getOrnamentKitPrice(itemManager::getItemPrice),
 			repair.getCost(wildernessLevel, itemManager::getItemPrice),
 			repair.isDestroyedAt(wildernessLevel));
+	}
+
+	private RiskCalculator.Entry toEntry(Item item, long gePrice, long repairCost, boolean destroyed)
+	{
+		final ItemComposition comp = itemManager.getItemComposition(item.getId());
+		return new RiskCalculator.Entry(comp.getMembersName(), item.getQuantity(), comp.getHaPrice(), gePrice,
+			repairCost, destroyed);
 	}
 
 	private BufferedImage getSprite(RiskTier tier)
