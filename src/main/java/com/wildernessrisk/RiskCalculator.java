@@ -55,9 +55,21 @@ final class RiskCalculator
 		return kept;
 	}
 
-	static Result calculate(List<Entry> items, int keepCount)
+	/**
+	 * Splits the carried items into kept and lost.
+	 *
+	 * @param items items that can be kept, in inventory order
+	 * @param alwaysLost items that are lost even if a kept slot is free, such as runes in a pouch
+	 * @param keepCount how many items are kept
+	 */
+	static Result calculate(List<Entry> items, List<Entry> alwaysLost, int keepCount)
 	{
 		long total = 0;
+		for (Entry item : alwaysLost)
+		{
+			total += item.getGePrice() * item.getQuantity();
+		}
+
 		List<Entry> units = new ArrayList<>();
 		for (Entry item : items)
 		{

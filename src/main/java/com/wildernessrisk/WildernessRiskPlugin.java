@@ -163,10 +163,11 @@ public class WildernessRiskPlugin extends Plugin
 		final int keepCount = RiskCalculator.keptItemCount(skulled, protectItem, highRisk);
 
 		final List<RiskCalculator.Entry> entries = new ArrayList<>();
-		addContainer(entries, client.getItemContainer(InventoryID.INV));
-		addContainer(entries, client.getItemContainer(InventoryID.WORN));
+		final List<RiskCalculator.Entry> alwaysLost = new ArrayList<>();
+		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.INV));
+		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.WORN));
 
-		final RiskCalculator.Result result = RiskCalculator.calculate(entries, keepCount);
+		final RiskCalculator.Result result = RiskCalculator.calculate(entries, alwaysLost, keepCount);
 		final RiskTier newTier = RiskTier.forRisk(result.getRisk(), config);
 
 		if (newTier != tier || skullImage == null)
@@ -179,7 +180,9 @@ public class WildernessRiskPlugin extends Plugin
 		tier = newTier;
 	}
 
-	private void addContainer(List<RiskCalculator.Entry> entries, ItemContainer container)
+	/** Adds the container's items to entries, and the contents of any rune pouch to alwaysLost. */
+	private void addContainer(List<RiskCalculator.Entry> entries, List<RiskCalculator.Entry> alwaysLost,
+		ItemContainer container)
 	{
 		if (container == null)
 		{
@@ -193,14 +196,29 @@ public class WildernessRiskPlugin extends Plugin
 				continue;
 			}
 
-			final ItemComposition comp = itemManager.getItemComposition(item.getId());
-			entries.add(new RiskCalculator.Entry(
-				comp.getMembersName(),
-				item.getQuantity(),
-				comp.getHaPrice(),
-				itemManager.getItemPrice(item.getId())
-			));
+			if (RunePouch.isRunePouch(item.getId()))
+			{
+				// The pouch itself is left out: it has no GE price, and as an entry it could
+				// wrongly take a kept slot from a valuable item.
+				for (Item rune : RunePouch.getRunes(client))
+				{
+					alwaysLost.add(toEntry(rune));
+				}
+				continue;
+			}
+
+			entries.add(toEntry(item));
 		}
+	}
+
+	private RiskCalculator.Entry toEntry(Item item)
+	{
+		final ItemComposition comp = itemManager.getItemComposition(item.getId());
+		return new RiskCalculator.Entry(
+			comp.getMembersName(),
+			item.getQuantity(),
+			comp.getHaPrice(),
+			itemManager.getItemPrice(item.getId()));
 	}
 
 	private BufferedImage getSprite(RiskTier tier)

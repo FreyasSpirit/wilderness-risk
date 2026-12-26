@@ -2,11 +2,14 @@ package com.wildernessrisk;
 
 import static org.junit.Assert.assertEquals;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
 
 public class RiskCalculatorTest
 {
+	private static final List<RiskCalculator.Entry> NOTHING = Collections.emptyList();
+
 	private static RiskCalculator.Entry item(String name, int qty, long alchemy, long ge)
 	{
 		return new RiskCalculator.Entry(name, qty, alchemy, ge);
@@ -28,7 +31,7 @@ public class RiskCalculatorTest
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Whip", 1, 120_001, 1_500_000),
 			item("Coins", 50_000, 1, 1));
-		RiskCalculator.Result r = RiskCalculator.calculate(items, 0);
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 0);
 		assertEquals(1_550_000, r.getRisk());
 		assertEquals(0, r.getKept().size());
 	}
@@ -40,7 +43,7 @@ public class RiskCalculatorTest
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Bow", 1, 100, 5_000_000),
 			item("Shield", 1, 50_000, 100_000));
-		RiskCalculator.Result r = RiskCalculator.calculate(items, 1);
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
 		assertEquals("Bow", r.getKept().get(0).getName());
 		assertEquals(100_000, r.getRisk());
 	}
@@ -51,7 +54,7 @@ public class RiskCalculatorTest
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Shield", 1, 50_000, 40_000),
 			item("Untradeable cape", 1, 60_000, 0));
-		RiskCalculator.Result r = RiskCalculator.calculate(items, 1);
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
 		assertEquals("Untradeable cape", r.getKept().get(0).getName());
 		assertEquals(40_000, r.getRisk());
 	}
@@ -62,8 +65,21 @@ public class RiskCalculatorTest
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("First", 1, 10, 1_000),
 			item("Second", 1, 20, 1_000));
-		RiskCalculator.Result r = RiskCalculator.calculate(items, 1);
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
 		assertEquals("First", r.getKept().get(0).getName());
+	}
+
+	@Test
+	public void alwaysLostItemsAreNeverKept()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(item("Shield", 1, 50_000, 100));
+		List<RiskCalculator.Entry> runes = Arrays.asList(item("Blood rune", 1_000, 240, 300));
+		// Two kept slots are free and the rune is worth more than the shield, but it is still lost.
+		RiskCalculator.Result r = RiskCalculator.calculate(items, runes, 3);
+		assertEquals(1, r.getKept().size());
+		assertEquals("Shield", r.getKept().get(0).getName());
+		assertEquals(300_000, r.getRisk());
+		assertEquals(300_100, r.getTotalValue());
 	}
 
 	@Test
@@ -72,7 +88,7 @@ public class RiskCalculatorTest
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Dragon dart", 1000, 5_000, 2_000),
 			item("Rune scimitar", 1, 25_600, 15_000));
-		RiskCalculator.Result r = RiskCalculator.calculate(items, 3);
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 3);
 		// The scimitar is worth more so it's kept first, plus 2 darts.
 		assertEquals(3, r.getKept().size());
 		assertEquals("Rune scimitar", r.getKept().get(0).getName());

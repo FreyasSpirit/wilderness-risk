@@ -47,6 +47,7 @@ The plugin follows the game's item-keeping rules on death:
 - **Unskulled**: you keep your 3 most valuable items.
 - **Skulled**: you keep nothing.
 - **Protect Item**: keeps 1 extra item. It is disabled on high-risk worlds.
+- **Rune pouch**: the runes inside are always lost to another player, even if the pouch is locked.
 
 The game keeps your items with the highest Grand Exchange value, one item at a time. Items with no GE price are ranked by their alchemy value instead. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
 
@@ -66,4 +67,4 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 
 - **Untradeable items count as 0 GP**, because they have no GE price. The cost of reclaiming them or the coins they turn into on death is not included.
 - Prices are RuneLite's latest snapshot, so a fast-moving item's price may lag behind the market.
-- Only your inventory and equipment are counted. Your looting bag and rune pouch contents are not.
+- Only your inventory, equipment and rune pouch are counted. Your looting bag contents are not.
