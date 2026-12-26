@@ -24,6 +24,7 @@ Hover over the skull for a breakdown:
 - **Risk**: the GE value you would lose on death
 - **Carried**: the total GE value of your inventory and equipment
 - **Skulled** and **Protect Item** status
+- **Looting bag**: whether its contents are counted, shown while you carry one
 - **Kept**: which items you would keep (optional)
 
 The risk is recalculated every game tick, so it keeps up as you pick up loot, get skulled or switch Protect Item on and off.
@@ -48,6 +49,7 @@ The plugin follows the game's item-keeping rules on death:
 - **Skulled**: you keep nothing.
 - **Protect Item**: keeps 1 extra item. It is disabled on high-risk worlds.
 - **Rune pouch**: the runes inside are always lost to another player, even if the pouch is locked.
+- **Looting bag**: the bag and everything in it are always lost to another player.
 
 The game keeps your items with the highest Grand Exchange value, one item at a time. Items with no GE price are ranked by their alchemy value instead. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
 
@@ -67,4 +69,4 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 
 - **Untradeable items count as 0 GP**, because they have no GE price. The cost of reclaiming them or the coins they turn into on death is not included.
 - Prices are RuneLite's latest snapshot, so a fast-moving item's price may lag behind the market.
-- Only your inventory, equipment and rune pouch are counted. Your looting bag contents are not.
+- **Check your looting bag to count its contents.** The game only sends them at certain times, such as when you check the bag, so the plugin uses what it last saw. Check it again after logging in or picking up loot.

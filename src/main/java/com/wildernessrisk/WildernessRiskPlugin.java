@@ -18,6 +18,7 @@ import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
@@ -55,6 +56,8 @@ public class WildernessRiskPlugin extends Plugin
 	@Inject
 	private RiskOverlay overlay;
 
+	private final LootingBag lootingBag = new LootingBag();
+
 	// State read by RiskOverlay; tier == null means nothing is drawn.
 	@Getter
 	private RiskTier tier;
@@ -85,6 +88,7 @@ public class WildernessRiskPlugin extends Plugin
 	{
 		overlayManager.remove(overlay);
 		clear();
+		lootingBag.forget();
 	}
 
 	@Subscribe
@@ -94,6 +98,17 @@ public class WildernessRiskPlugin extends Plugin
 		{
 			clear();
 		}
+		// Not on every state change: LOADING also happens when walking between map regions.
+		if (event.getGameState() == GameState.LOGIN_SCREEN)
+		{
+			lootingBag.forget();
+		}
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event)
+	{
+		lootingBag.onContainerChanged(event.getContainerId(), event.getItemContainer());
 	}
 
 	@Subscribe
@@ -164,8 +179,18 @@ public class WildernessRiskPlugin extends Plugin
 
 		final List<RiskCalculator.Entry> entries = new ArrayList<>();
 		final List<RiskCalculator.Entry> alwaysLost = new ArrayList<>();
-		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.INV));
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		addContainer(entries, alwaysLost, inventory);
 		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.WORN));
+
+		final boolean hasLootingBag = inventory != null && LootingBag.containsLootingBag(inventory);
+		if (hasLootingBag)
+		{
+			for (Item item : lootingBag.getItems())
+			{
+				alwaysLost.add(toEntry(item));
+			}
+		}
 
 		final RiskCalculator.Result result = RiskCalculator.calculate(entries, alwaysLost, keepCount);
 		final RiskTier newTier = RiskTier.forRisk(result.getRisk(), config);
@@ -176,7 +201,7 @@ public class WildernessRiskPlugin extends Plugin
 			skullImage = getSprite(newTier);
 		}
 		risk = result.getRisk();
-		tooltip = buildTooltip(result, skulled, protectItem, highRisk);
+		tooltip = buildTooltip(result, skulled, protectItem, highRisk, hasLootingBag);
 		tier = newTier;
 	}
 
@@ -207,6 +232,12 @@ public class WildernessRiskPlugin extends Plugin
 				continue;
 			}
 
+			if (LootingBag.isLootingBag(item.getId()))
+			{
+				// Never kept, so like the pouch it must not take a kept slot. update() adds its contents.
+				continue;
+			}
+
 			entries.add(toEntry(item));
 		}
 	}
@@ -227,7 +258,8 @@ public class WildernessRiskPlugin extends Plugin
 		return spriteManager.getSprite(tier.getSpriteId(), 0);
 	}
 
-	private String buildTooltip(RiskCalculator.Result result, boolean skulled, boolean protectItem, boolean highRisk)
+	private String buildTooltip(RiskCalculator.Result result, boolean skulled, boolean protectItem, boolean highRisk,
+		boolean hasLootingBag)
 	{
 		final StringBuilder sb = new StringBuilder();
 		sb.append("Risk: ").append(QuantityFormatter.formatNumber(result.getRisk())).append(" gp");
@@ -241,6 +273,12 @@ public class WildernessRiskPlugin extends Plugin
 		else
 		{
 			sb.append(protectItem ? "On" : "Off");
+		}
+
+		if (hasLootingBag)
+		{
+			sb.append("</br>Looting bag: ")
+				.append(lootingBag.isKnown() ? "Counted as last checked" : "Not counted, check it first");
 		}
 
 		if (config.showKeptItems() && !result.getKept().isEmpty())
