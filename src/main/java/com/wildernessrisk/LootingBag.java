@@ -25,6 +25,9 @@ final class LootingBag
 
 	// null means the contents are unknown.
 	private List<Item> contents;
+	/** Whether items have been added by addItem since the game last sent the contents. */
+	private boolean estimated;
+	private boolean emptyWindowWasOpen;
 
 	/** Returns whether the item is a looting bag, open or closed. */
 	static boolean isLootingBag(int itemId)
@@ -37,7 +40,7 @@ final class LootingBag
 	{
 		if (containerId == InventoryID.LOOTING_BAG)
 		{
-			contents = copyItems(container);
+			setContents(copyItems(container));
 		}
 		else if (containerId == InventoryID.INV && !containsLootingBag(container))
 		{
@@ -53,7 +56,12 @@ final class LootingBag
 	void checkForEmptyBag(Client client)
 	{
 		final Widget total = client.getWidget(InterfaceID.WildernessLootingbag.TOTAL);
-		if (total == null || total.isHidden() || !EMPTY_TOTAL.equalsIgnoreCase(total.getText()))
+		final boolean emptyWindowIsOpen =
+			total != null && !total.isHidden() && EMPTY_TOTAL.equalsIgnoreCase(total.getText());
+		// Only when the window opens: if it stays open, its text doesn't change when an item is picked up.
+		final boolean justOpened = emptyWindowIsOpen && !emptyWindowWasOpen;
+		emptyWindowWasOpen = emptyWindowIsOpen;
+		if (!justOpened)
 		{
 			return;
 		}
@@ -62,19 +70,41 @@ final class LootingBag
 		final ItemContainer container = client.getItemContainer(InventoryID.LOOTING_BAG);
 		if (container == null || copyItems(container).isEmpty())
 		{
-			contents = Collections.emptyList();
+			setContents(new ArrayList<>());
 		}
+	}
+
+	/** Adds an item the game hasn't reported yet. Does nothing if the rest of the contents are unknown. */
+	void addItem(int itemId, int quantity)
+	{
+		if (isKnown() && quantity > 0)
+		{
+			contents.add(new Item(itemId, quantity));
+			estimated = true;
+		}
+	}
+
+	private void setContents(List<Item> items)
+	{
+		contents = items;
+		estimated = false;
 	}
 
 	/** Forgets the contents, for example because another account may log in. */
 	void forget()
 	{
-		contents = null;
+		setContents(null);
 	}
 
 	boolean isKnown()
 	{
 		return contents != null;
+	}
+
+	/** Returns whether the contents include items that were added since the game last sent them. */
+	boolean isEstimated()
+	{
+		return estimated;
 	}
 
 	/** Returns the last known contents, or an empty list if they are unknown. */

@@ -12,15 +12,21 @@ import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
 import net.runelite.api.ParamID;
 import net.runelite.api.Player;
 import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.ItemDespawned;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -38,6 +44,8 @@ import net.runelite.client.util.QuantityFormatter;
 )
 public class WildernessRiskPlugin extends Plugin
 {
+	private static final String TELEGRAB_NAME = "Telekinetic Grab";
+
 	@Inject
 	private Client client;
 
@@ -57,6 +65,7 @@ public class WildernessRiskPlugin extends Plugin
 	private RiskOverlay overlay;
 
 	private final LootingBag lootingBag = new LootingBag();
+	private final LootingBagTracker lootingBagTracker = new LootingBagTracker(lootingBag);
 
 	// State read by RiskOverlay; tier == null means nothing is drawn.
 	@Getter
@@ -89,6 +98,7 @@ public class WildernessRiskPlugin extends Plugin
 		overlayManager.remove(overlay);
 		clear();
 		lootingBag.forget();
+		lootingBagTracker.reset();
 	}
 
 	@Subscribe
@@ -102,6 +112,7 @@ public class WildernessRiskPlugin extends Plugin
 		if (event.getGameState() == GameState.LOGIN_SCREEN)
 		{
 			lootingBag.forget();
+			lootingBagTracker.reset();
 		}
 	}
 
@@ -109,6 +120,61 @@ public class WildernessRiskPlugin extends Plugin
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
 		lootingBag.onContainerChanged(event.getContainerId(), event.getItemContainer());
+		if (event.getContainerId() == InventoryID.LOOTING_BAG)
+		{
+			lootingBagTracker.onBagUpdated();
+		}
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		final int tick = client.getTickCount();
+		final MenuAction action = event.getMenuAction();
+		final boolean telegrab = action == MenuAction.WIDGET_TARGET_ON_GROUND_ITEM
+			&& event.getMenuTarget().contains(TELEGRAB_NAME);
+
+		if (telegrab || (action == MenuAction.GROUND_ITEM_THIRD_OPTION && event.getMenuOption().equals("Take")))
+		{
+			final WorldView worldView = client.getWorldView(event.getMenuEntry().getWorldViewId());
+			final WorldPoint location =
+				WorldPoint.fromScene(worldView, event.getParam0(), event.getParam1(), worldView.getPlane());
+			lootingBagTracker.onTakeClicked(event.getId(), location, telegrab, tick);
+			return;
+		}
+
+		final Widget selected = client.getSelectedWidget();
+		if (action == MenuAction.WIDGET_TARGET_ON_WIDGET && selected != null)
+		{
+			// Works in either order: the item used on the bag, or the bag used on the item.
+			if (LootingBag.isLootingBag(event.getItemId()))
+			{
+				lootingBagTracker.onUsedOnBag(selected.getItemId(), tick);
+				return;
+			}
+			if (LootingBag.isLootingBag(selected.getItemId()))
+			{
+				lootingBagTracker.onUsedOnBag(event.getItemId(), tick);
+				return;
+			}
+		}
+
+		// Dialog clicks don't count as doing something else: they choose how many to deposit.
+		if (action != MenuAction.WIDGET_CONTINUE)
+		{
+			lootingBagTracker.onOtherClick(tick);
+		}
+	}
+
+	@Subscribe
+	public void onItemDespawned(ItemDespawned event)
+	{
+		final Player local = client.getLocalPlayer();
+		if (local != null)
+		{
+			lootingBagTracker.onItemDespawned(event.getItem().getId(), event.getItem().getQuantity(),
+				event.getTile().getWorldLocation(), local.getWorldLocation());
+		}
 	}
 
 	@Subscribe
@@ -116,6 +182,7 @@ public class WildernessRiskPlugin extends Plugin
 	{
 		// Before the area check, so checking the bag outside the Wilderness counts too.
 		lootingBag.checkForEmptyBag(client);
+		lootingBagTracker.onGameTick(client.getItemContainer(InventoryID.INV), client.getTickCount());
 
 		// Recalculating every tick keeps up with skull, prayer, item and price changes;
 		// it is only ~40 items so it is cheap.
@@ -322,8 +389,7 @@ public class WildernessRiskPlugin extends Plugin
 
 		if (hasLootingBag)
 		{
-			sb.append("</br>Looting bag: ")
-				.append(lootingBag.isKnown() ? "Counted as last checked" : "Not counted, check it first");
+			sb.append("</br>Looting bag: ").append(lootingBagStatus());
 		}
 
 		if (config.showKeptItems() && !result.getKept().isEmpty())
@@ -336,6 +402,15 @@ public class WildernessRiskPlugin extends Plugin
 			}
 		}
 		return sb.toString();
+	}
+
+	private String lootingBagStatus()
+	{
+		if (!lootingBag.isKnown())
+		{
+			return "Not counted, check it first";
+		}
+		return lootingBag.isEstimated() ? "Estimated since last check" : "Counted as last checked";
 	}
 
 	private void clear()

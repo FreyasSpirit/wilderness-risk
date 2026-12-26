@@ -77,4 +77,4 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 - **Untradeable items destroyed above level 20 Wilderness**, such as an unlocked infernal cape, count as their repair cost because they have no GE price.
 - Repair costs are copied from the [OSRS Wiki](https://oldschool.runescape.wiki/w/(broken)), so they can be out of date after a game update. The wiki doesn't say whether locked items use up a kept slot; the plugin assumes they don't.
 - Prices are RuneLite's latest snapshot, so a fast-moving item's price may lag behind the market.
-- **Check your looting bag to count its contents.** The game only sends them at certain times, such as when you check the bag, so the plugin uses what it last saw. Check it again after logging in or picking up loot.
+- **Check your looting bag once to count its contents**, and again after logging in or taking it out of the bank. After that, the plugin estimates what goes in from the items you take or use on the bag, because the game only sends the contents at certain times. Other ways of filling it, such as the Wilderness Agility Course dispenser, aren't counted until you check it again.

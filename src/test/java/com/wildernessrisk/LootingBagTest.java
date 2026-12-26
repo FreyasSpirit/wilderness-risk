@@ -104,6 +104,17 @@ public class LootingBagTest
 	}
 
 	@Test
+	public void itemAddedWhileTheEmptyWindowIsOpenIsKept()
+	{
+		openBagWindow("Value: -");
+		lootingBag.checkForEmptyBag(client);
+		lootingBag.addItem(ItemID.BLOODRUNE, 500);
+		lootingBag.checkForEmptyBag(client);
+
+		assertEquals(Collections.singletonList(BLOOD_RUNES), lootingBag.getItems());
+	}
+
+	@Test
 	public void keepsContentsWhileEitherBagIsCarried()
 	{
 		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(BLOOD_RUNES));
