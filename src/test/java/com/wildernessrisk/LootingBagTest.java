@@ -6,10 +6,13 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import java.util.Collections;
+import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.widgets.Widget;
 import org.junit.Test;
 
 public class LootingBagTest
@@ -18,12 +21,20 @@ public class LootingBagTest
 	private static final Item BLOOD_RUNES = new Item(ItemID.BLOODRUNE, 500);
 
 	private final LootingBag lootingBag = new LootingBag();
+	private final Client client = mock(Client.class);
 
 	private static ItemContainer containerOf(Item... items)
 	{
 		ItemContainer container = mock(ItemContainer.class);
 		when(container.getItems()).thenReturn(items);
 		return container;
+	}
+
+	private void openBagWindow(String totalText)
+	{
+		Widget total = mock(Widget.class);
+		when(total.getText()).thenReturn(totalText);
+		when(client.getWidget(InterfaceID.WildernessLootingbag.TOTAL)).thenReturn(total);
 	}
 
 	@Test
@@ -57,6 +68,39 @@ public class LootingBagTest
 
 		assertTrue(lootingBag.isKnown());
 		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
+	public void emptyBagIsKnownWithoutAContainer()
+	{
+		openBagWindow("Value: -");
+		lootingBag.checkForEmptyBag(client);
+
+		assertTrue(lootingBag.isKnown());
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
+	public void staysUnknownWhileWindowIsClosedOrShowsAValue()
+	{
+		lootingBag.checkForEmptyBag(client);
+		assertFalse(lootingBag.isKnown());
+
+		openBagWindow("Value: 150,000 coins");
+		lootingBag.checkForEmptyBag(client);
+		assertFalse(lootingBag.isKnown());
+	}
+
+	@Test
+	public void emptyTextDoesNotReplaceLoadedItems()
+	{
+		ItemContainer container = containerOf(BLOOD_RUNES);
+		when(client.getItemContainer(InventoryID.LOOTING_BAG)).thenReturn(container);
+		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, container);
+		openBagWindow("Value: -");
+		lootingBag.checkForEmptyBag(client);
+
+		assertEquals(Collections.singletonList(BLOOD_RUNES), lootingBag.getItems());
 	}
 
 	@Test

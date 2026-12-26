@@ -3,10 +3,13 @@ package com.wildernessrisk;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.widgets.Widget;
 
 /**
  * Remembers what was in the player's looting bag when the game last sent its contents.
@@ -17,6 +20,9 @@ import net.runelite.api.gameval.ItemID;
  */
 final class LootingBag
 {
+	/** Total shown in the bag's window when nothing is in it. */
+	private static final String EMPTY_TOTAL = "Value: -";
+
 	// null means the contents are unknown.
 	private List<Item> contents;
 
@@ -37,6 +43,26 @@ final class LootingBag
 		{
 			// The bag was banked, destroyed or lost, so its contents may differ when one is next carried.
 			forget();
+		}
+	}
+
+	/**
+	 * Records that the bag is empty if its window is open and says so. The game may not send a container for an
+	 * empty bag, so onContainerChanged alone would leave it unknown.
+	 */
+	void checkForEmptyBag(Client client)
+	{
+		final Widget total = client.getWidget(InterfaceID.WildernessLootingbag.TOTAL);
+		if (total == null || total.isHidden() || !EMPTY_TOTAL.equalsIgnoreCase(total.getText()))
+		{
+			return;
+		}
+
+		// The text can lag behind the items while the window loads, so items the client already has win.
+		final ItemContainer container = client.getItemContainer(InventoryID.LOOTING_BAG);
+		if (container == null || copyItems(container).isEmpty())
+		{
+			contents = Collections.emptyList();
 		}
 	}
 

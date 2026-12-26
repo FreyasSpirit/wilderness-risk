@@ -114,6 +114,9 @@ public class WildernessRiskPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
+		// Before the area check, so checking the bag outside the Wilderness counts too.
+		lootingBag.checkForEmptyBag(client);
+
 		// Recalculating every tick keeps up with skull, prayer, item and price changes;
 		// it is only ~40 items so it is cheap.
 		if (!inDangerousArea() && !(config.showWithClue() && hasClueScroll()))
