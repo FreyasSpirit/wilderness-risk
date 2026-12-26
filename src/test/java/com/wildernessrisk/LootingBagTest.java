@@ -129,6 +129,30 @@ public class LootingBagTest
 	}
 
 	@Test
+	public void emptyingAllContainersEmptiesTheBag()
+	{
+		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(BLOOD_RUNES));
+		lootingBag.setEmpty();
+
+		assertTrue(LootingBag.isEmptiedMessage("You empty all of your containers into the bank."));
+		assertFalse(LootingBag.isEmptiedMessage("You have nothing to empty."));
+		assertTrue(lootingBag.isKnown());
+		assertEquals(Collections.emptyList(), lootingBag.getItems());
+	}
+
+	@Test
+	public void recognisesClicksThatBankTheContents()
+	{
+		int inventory = InterfaceID.Bankside.ITEMS;
+		assertTrue(LootingBag.isBankingClick(InterfaceID.Bankside.LOOTINGBAG_BANKALL, "Deposit loot", -1));
+		assertTrue(LootingBag.isBankingClick(InterfaceID.Bankside.LOOTINGBAG_ITEMS, "Deposit-1", ItemID.BLOODRUNE));
+		assertTrue(LootingBag.isBankingClick(InterfaceID.BankDepositbox.DEPOSIT_LOOTINGBAG, "Deposit", -1));
+		assertTrue(LootingBag.isBankingClick(inventory, "Empty", ItemID.LOOTING_BAG_OPEN));
+		assertFalse(LootingBag.isBankingClick(inventory, "View", ItemID.LOOTING_BAG_OPEN));
+		assertFalse(LootingBag.isBankingClick(inventory, "Empty", ItemID.BUCKET_WATER));
+	}
+
+	@Test
 	public void keepsContentsWhileEitherBagIsCarried()
 	{
 		lootingBag.onContainerChanged(InventoryID.LOOTING_BAG, containerOf(BLOOD_RUNES));

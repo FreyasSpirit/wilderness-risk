@@ -9,6 +9,7 @@ import java.util.Set;
 import javax.inject.Inject;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -21,6 +22,7 @@ import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -133,8 +135,24 @@ public class WildernessRiskPlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (event.getType() == ChatMessageType.GAMEMESSAGE && LootingBag.isEmptiedMessage(event.getMessage()))
+		{
+			lootingBag.setEmpty();
+			lootingBagTracker.onBagUpdated();
+		}
+	}
+
+	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
+		if (LootingBag.isBankingClick(event.getParam1(), event.getMenuOption(), event.getItemId()))
+		{
+			// If the game sends the new contents, they arrive after this and make the bag known again.
+			lootingBag.forget();
+		}
+
 		final int tick = client.getTickCount();
 		final MenuAction action = event.getMenuAction();
 		final boolean telegrab = action == MenuAction.WIDGET_TARGET_ON_GROUND_ITEM

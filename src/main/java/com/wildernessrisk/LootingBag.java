@@ -20,6 +20,8 @@ import net.runelite.api.widgets.Widget;
  */
 final class LootingBag
 {
+	/** Sent after using the bank's "Empty containers" button. The game doesn't send the bag's contents for it. */
+	private static final String CONTAINERS_EMPTIED_MESSAGE = "You empty all of your containers into the bank.";
 	/** Total shown in the bag's window when nothing is in it. */
 	private static final String EMPTY_TOTAL = "Value: -";
 	/** Ticks the window must say it is empty before that is trusted, because the text can lag while it loads. */
@@ -35,6 +37,21 @@ final class LootingBag
 	static boolean isLootingBag(int itemId)
 	{
 		return itemId == ItemID.LOOTING_BAG || itemId == ItemID.LOOTING_BAG_OPEN;
+	}
+
+	/** Returns whether a game message says the bag was emptied into the bank. */
+	static boolean isEmptiedMessage(String message)
+	{
+		return CONTAINERS_EMPTIED_MESSAGE.equals(message);
+	}
+
+	/** Returns whether a click may move items from the bag to the bank. */
+	static boolean isBankingClick(int componentId, String option, int itemId)
+	{
+		return componentId == InterfaceID.Bankside.LOOTINGBAG_BANKALL
+			|| componentId == InterfaceID.Bankside.LOOTINGBAG_ITEMS
+			|| componentId == InterfaceID.BankDepositbox.DEPOSIT_LOOTINGBAG
+			|| (isLootingBag(itemId) && option.startsWith("Empty"));
 	}
 
 	/** Updates the remembered contents after an item container has changed. */
@@ -69,8 +86,14 @@ final class LootingBag
 		ticksShownEmpty++;
 		if (ticksShownEmpty == EMPTY_CONFIRM_TICKS)
 		{
-			setContents(new ArrayList<>());
+			setEmpty();
 		}
+	}
+
+	/** Records that the bag has nothing in it. */
+	void setEmpty()
+	{
+		setContents(new ArrayList<>());
 	}
 
 	/** Adds an item the game hasn't reported yet. Does nothing if the rest of the contents are unknown. */
