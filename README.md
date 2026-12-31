@@ -61,6 +61,43 @@ The game keeps your items with the highest Grand Exchange value, one item at a t
 
 GE prices come from RuneLite's own price data, the same prices used for bank value and loot tracker totals. The plugin makes no network requests of its own.
 
+## Blocking risky entry
+
+Turn on **Block risky entry** to stop yourself from entering the Wilderness with too much on you. While you are outside the Wilderness and your risk is above your limit, the plugin cancels the click and says why in chat:
+
+> Wilderness Risk: entry blocked. Risking 3.2M, limit is 1M.
+
+It uses the same calculation as the skull, so skulls, Protect Item, high-risk worlds, rune pouches and looting bags all count. Repair costs are counted as they are above level 20 Wilderness, where they are highest. Nothing is ever blocked while you are in the Wilderness.
+
+If RuneLite hasn't loaded item prices yet, entry is blocked whenever you carry more items than you would keep, because the risk is unknown.
+
+**This is a safety net, not a guarantee.** It covers:
+
+- **Tablets and scrolls**: Annakarl, Carrallanger, Dareeyak, Ghorrock, Cemetery, Ice Plateau and Wilderness crabs tablets, revenant cave scrolls, and revenant cave scrolls in a master scroll book
+- **Spells**: Cemetery, Ice Plateau (and its group version, including accepting it from another player), Annakarl, Carrallanger, Dareeyak and Ghorrock teleports
+- **Items**: burning amulets, Wilderness swords 3 and 4, and the black chinchompa teleport of Hunter and max capes
+- **Your house**: portals to the Wilderness, the Wilderness obelisk, and the portal nexus
+- **Ways in on foot**: the Wilderness ditch, the gates in Edgeville Dungeon, leaving Ferox Enclave, the one-way climbs from Trollheim and the God Wars Dungeon entrance, the magic door in Entrana's dungeon, and the exits of the Corporeal Beast's cave and the Chaos Altar. At Trollheim, the first climb of the path is blocked already, because the path leads nowhere else. Climbing back is always allowed.
+- **Levers and canoes**: the levers in Ardougne, Edgeville and the Mage Arena bank, and canoes to the Wilderness Pond
+- **The game's Wilderness warnings**: the "Enter Wilderness" button and "Teleport to level 32 Wilderness?" dialogs
+
+It doesn't cover:
+
+- **The King Black Dragon's lair**: its lever back to the Wilderness is left alone, so that you can't get trapped there
+- **Number keys** when a canoe or the Chaos Altar asks if you are sure. Clicking "Yes, I'm brave." is blocked.
+- **Routes that only exist on Bounty Hunter worlds, or in Leagues and Deadman**
+- **Number keys** in the teleport menus of the Hunter and max capes and in "Teleport to level 32 Wilderness?" dialogs. The plugin only sees mouse clicks there.
+- **Hotkeys in the portal nexus menu if the "Enter Wilderness" warning doesn't appear**. After a hotkey, only the warning's button can be blocked
+- **An unchecked looting bag**: its contents aren't counted, so check it first
+
+These are covered, but haven't been tried in the game yet. They have only been checked with automated tests and the game's item, spell and object IDs:
+
+- **Tablets and scrolls**: all the tablets, and revenant cave scrolls used outside a master scroll book
+- **Spells**: every one except Cemetery Teleport, and accepting another player's Tele Group Ice Plateau
+- **Items**: burning amulets, Wilderness sword 3 and the Hunter cape
+- **Your house**: the portals, the Wilderness obelisk, and a portal nexus in another player's house
+- **Some warnings**: clicking "Yes" in "Teleport to level 32 Wilderness?" and in the God Wars Dungeon warning, and "Yes, I'm brave." for a canoe
+
 ## Settings
 
 | Setting | Default | Description |
@@ -70,6 +107,8 @@ GE prices come from RuneLite's own price data, the same prices used for bank val
 | Always assume skulled | Off | Calculate risk as if you were skulled |
 | List kept items in tooltip | On | List the items you would keep in the hover tooltip |
 | Grey / Green / Blue / Red skull | 100K / 500K / 1M / 10M | Risk at which each skull is shown |
+| Block risky entry | Off | Cancel clicks that would take you into the Wilderness while your risk is above the limit |
+| Block above | 1M | The highest risk you can enter the Wilderness with |
 
 ## Limitations
 
