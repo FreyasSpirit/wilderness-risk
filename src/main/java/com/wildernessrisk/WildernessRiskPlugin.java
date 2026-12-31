@@ -29,8 +29,11 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.ItemDespawned;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.client.chat.ChatMessageManager;
+import net.runelite.client.chat.QueuedMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
@@ -48,6 +51,8 @@ import net.runelite.client.util.QuantityFormatter;
 )
 public class WildernessRiskPlugin extends Plugin
 {
+	/** Repair costs are highest above level 20, and a teleport can land there, so entry is judged by that level. */
+	private static final int ENTRY_WILDERNESS_LEVEL = RepairCosts.LAST_BREAKING_LEVEL + 1;
 	private static final String TELEGRAB_NAME = "Telekinetic Grab";
 	/** Clicks that don't interrupt what the player is doing. Dialog clicks choose how many items to deposit. */
 	private static final Set<MenuAction> PASSIVE_ACTIONS = EnumSet.of(
@@ -68,6 +73,9 @@ public class WildernessRiskPlugin extends Plugin
 
 	@Inject
 	private OverlayManager overlayManager;
+
+	@Inject
+	private ChatMessageManager chatMessageManager;
 
 	@Inject
 	private RiskOverlay overlay;
@@ -140,6 +148,12 @@ public class WildernessRiskPlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
+		// The game never receives a consumed click, so it can't enter the Wilderness or change the looting bag.
+		if (event.isConsumed() || blockRiskyEntry(event))
+		{
+			return;
+		}
+
 		if (LootingBag.isBankingClick(event.getParam1(), event.getMenuOption(), event.getItemId()))
 		{
 			// If the game sends the new contents, they arrive after this and make the bag known again.
@@ -186,6 +200,39 @@ public class WildernessRiskPlugin extends Plugin
 			lootingBagTracker.onInventoryItemClicked(event.getItemId());
 		}
 		lootingBagTracker.onOtherClick(event.getWidget() != null, tick);
+	}
+
+	/** Consumes a click that would enter the Wilderness with too much risk. Returns whether it did. */
+	private boolean blockRiskyEntry(MenuOptionClicked event)
+	{
+		final Player local = client.getLocalPlayer();
+		if (!config.blockEntry()
+			|| local == null
+			|| client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) == 1
+			|| !WildernessEntries.isEntry(client, event))
+		{
+			return false;
+		}
+
+		final String blockMessage = EntryLimit.getBlockMessage(
+			calculateRisk(local, ENTRY_WILDERNESS_LEVEL), config.blockThreshold(), arePricesLoaded());
+		if (blockMessage == null)
+		{
+			return false;
+		}
+
+		event.consume();
+		chatMessageManager.queue(QueuedMessage.builder()
+			.type(ChatMessageType.CONSOLE)
+			.runeLiteFormattedMessage(blockMessage)
+			.build());
+		return true;
+	}
+
+	/** Returns whether RuneLite has GE prices yet. Until it does, every price is 0, even for items always traded. */
+	private boolean arePricesLoaded()
+	{
+		return itemManager.getItemPrice(ItemID.NATURERUNE) > 0;
 	}
 
 	@Subscribe
