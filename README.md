@@ -83,6 +83,7 @@ If RuneLite hasn't loaded item prices yet, entry is blocked whenever you carry m
 
 It doesn't cover:
 
+- **The ditch beside the Black Knights' Fortress, from some tiles**: near the edges of the safe land there, the plugin can't always tell which side you are on, so it allows the crossing
 - **The King Black Dragon's lair**: its lever back to the Wilderness is left alone, so that you can't get trapped there
 - **Number keys** when a canoe or the Chaos Altar asks if you are sure. Clicking "Yes, I'm brave." is blocked.
 - **Routes that only exist on Bounty Hunter worlds, or in Leagues and Deadman**
