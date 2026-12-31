@@ -144,7 +144,8 @@ final class WildernessEntries
 			case GAME_OBJECT_FIRST_OPTION:
 				return HOUSE_PORTALS.contains(event.getId())
 					|| event.getId() == ObjectID.POH_WILDERNESS_OBELISK
-					|| isNexusDefaultEntry(event);
+					|| isNexusDefaultEntry(event)
+					|| WildernessPassages.isEntry(client, event);
 			case GAME_OBJECT_SECOND_OPTION:
 				// The first two options teleport. The third only sets the destination, so it is safe.
 				return event.getId() == ObjectID.POH_WILDERNESS_OBELISK;

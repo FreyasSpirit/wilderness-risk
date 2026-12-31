@@ -22,6 +22,8 @@ import net.runelite.api.MenuAction;
 import net.runelite.api.Player;
 import net.runelite.api.SkullIcon;
 import net.runelite.api.WorldType;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InterfaceID;
@@ -124,6 +126,38 @@ public class EntryBlockingTest
 		assertTrue(isBlocked(
 			MenuClicks.object(ObjectID.POH_PORTAL_TEAK_ANNAKARL, MenuAction.GAME_OBJECT_FIRST_OPTION)));
 		assertTrue(isBlocked(MenuClicks.nexusMap("Teleport", "Annakarl")));
+	}
+
+	@Test
+	public void everyPassageFollowsTheLimitAndTheWilderness()
+	{
+		final WorldView worldView = MenuClicks.worldView();
+		when(client.getWorldView(anyInt())).thenReturn(worldView);
+		assertPassageBlocked(ObjectID.DITCH_WILDERNESS_COVER, 3087, 3521, 3087, 3520);
+		assertPassageBlocked(ObjectID.WILDINLEVER, 2561, 3311, 2562, 3311);
+		assertPassageBlocked(ObjectID.EDGEVILLE_WILDY_LEVER, 3090, 3475, 3090, 3475);
+		assertPassageBlocked(ObjectID.MAGEARENA_LEVER_FROM_CELLAR, 2539, 4712, 2539, 4712);
+		assertPassageBlocked(ObjectID.CORP_CAVE_EXIT, 2963, 4254, 2966, 4252);
+		assertPassageBlocked(ObjectID.WILDY_HUB_ENTRY_BARRIER, 3123, 3629, 3123, 3629);
+		assertPassageBlocked(ObjectID.TROLLHEIM_WILDY_CLIMB_ROCKS, 2916, 3672, 2915, 3672);
+		assertPassageBlocked(ObjectID.GODWARS_CLIMBING_ROCKS_PLAIN_DOWN, 2943, 3768, 2942, 3768);
+		assertPassageBlocked(ObjectID.ZANARISMAGICDOOR, 2874, 9750, 2873, 9750);
+		assertPassageBlocked(ObjectID.MEMBERGATEL, 3131, 9917, 3131, 9917);
+	}
+
+	/** Checks that going through is blocked over the limit, but not at the limit or inside the Wilderness. */
+	private void assertPassageBlocked(int objectId, int objectX, int objectY, int playerX, int playerY)
+	{
+		final String description = "Object " + objectId;
+		final WorldPoint object = new WorldPoint(objectX, objectY, 0);
+		when(player.getWorldLocation()).thenReturn(new WorldPoint(playerX, playerY, 0));
+		riskSkulled(LIMIT);
+		assertFalse(description, isBlocked(MenuClicks.objectAt(objectId, object)));
+		riskSkulled(LIMIT + 1);
+		assertTrue(description, isBlocked(MenuClicks.objectAt(objectId, object)));
+		when(client.getVarbitValue(VarbitID.INSIDE_WILDERNESS)).thenReturn(1);
+		assertFalse(description, isBlocked(MenuClicks.objectAt(objectId, object)));
+		when(client.getVarbitValue(VarbitID.INSIDE_WILDERNESS)).thenReturn(0);
 	}
 
 	@Test

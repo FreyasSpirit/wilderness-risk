@@ -4,6 +4,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
@@ -12,6 +14,8 @@ import net.runelite.api.widgets.Widget;
 final class MenuClicks
 {
 	private static final int NO_ITEM = -1;
+	/** World position of the corner of the loaded scene, in both directions. */
+	private static final int SCENE_BASE = 2000;
 
 	private MenuClicks()
 	{
@@ -99,6 +103,24 @@ final class MenuClicks
 	static MenuOptionClicked object(int objectId, MenuAction action)
 	{
 		return click(action, objectId, 0, NO_ITEM, null);
+	}
+
+	/** Returns a click on the first option of an object at this place, in the scene of {@link #worldView}. */
+	static MenuOptionClicked objectAt(int objectId, WorldPoint location)
+	{
+		final MenuOptionClicked event =
+			click(MenuAction.GAME_OBJECT_FIRST_OPTION, objectId, location.getY() - SCENE_BASE, NO_ITEM, null);
+		final MenuEntry entry = event.getMenuEntry();
+		when(entry.getParam0()).thenReturn(location.getX() - SCENE_BASE);
+		return event;
+	}
+
+	static WorldView worldView()
+	{
+		final WorldView worldView = mock(WorldView.class);
+		when(worldView.getBaseX()).thenReturn(SCENE_BASE);
+		when(worldView.getBaseY()).thenReturn(SCENE_BASE);
+		return worldView;
 	}
 
 	/** Returns the menu identifier of a submenu choice, counted from 1. */
