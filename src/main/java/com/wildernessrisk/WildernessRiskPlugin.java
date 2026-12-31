@@ -264,28 +264,7 @@ public class WildernessRiskPlugin extends Plugin
 			return;
 		}
 
-		final boolean skulled = config.assumeSkulled() || local.getSkullIcon() != SkullIcon.NONE;
-		final boolean protectItem = client.getVarbitValue(VarbitID.PRAYER_PROTECTITEM) == 1;
-		final boolean highRisk = client.getWorldType().contains(WorldType.HIGH_RISK);
-		final int keepCount = RiskCalculator.keptItemCount(skulled, protectItem, highRisk);
-
-		final int wildernessLevel = WildernessLevel.get(client);
-		final List<RiskCalculator.Entry> entries = new ArrayList<>();
-		final List<RiskCalculator.Entry> alwaysLost = new ArrayList<>();
-		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		addContainer(entries, alwaysLost, inventory, wildernessLevel);
-		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.WORN), wildernessLevel);
-
-		final boolean hasLootingBag = inventory != null && LootingBag.containsLootingBag(inventory);
-		if (hasLootingBag)
-		{
-			for (Item item : lootingBag.getItems())
-			{
-				alwaysLost.add(toEntry(item));
-			}
-		}
-
-		final RiskCalculator.Result result = RiskCalculator.calculate(entries, alwaysLost, keepCount);
+		final RiskCalculator.Result result = calculateRisk(local, WildernessLevel.get(client));
 		final RiskTier newTier = RiskTier.forRisk(result.getRisk(), config);
 
 		if (newTier != tier || skullImage == null)
@@ -294,8 +273,48 @@ public class WildernessRiskPlugin extends Plugin
 			skullImage = getSprite(newTier);
 		}
 		risk = result.getRisk();
-		tooltip = buildTooltip(result, skulled, protectItem, highRisk, hasLootingBag);
+		tooltip = buildTooltip(result, isSkulled(local), isProtectItemOn(), isHighRiskWorld(), hasLootingBag());
 		tier = newTier;
+	}
+
+	/** Works out what the player would lose if they died now at the given Wilderness level. */
+	private RiskCalculator.Result calculateRisk(Player local, int wildernessLevel)
+	{
+		final int keepCount = RiskCalculator.keptItemCount(isSkulled(local), isProtectItemOn(), isHighRiskWorld());
+		final List<RiskCalculator.Entry> entries = new ArrayList<>();
+		final List<RiskCalculator.Entry> alwaysLost = new ArrayList<>();
+		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.INV), wildernessLevel);
+		addContainer(entries, alwaysLost, client.getItemContainer(InventoryID.WORN), wildernessLevel);
+
+		if (hasLootingBag())
+		{
+			for (Item item : lootingBag.getItems())
+			{
+				alwaysLost.add(toEntry(item));
+			}
+		}
+		return RiskCalculator.calculate(entries, alwaysLost, keepCount);
+	}
+
+	private boolean isSkulled(Player local)
+	{
+		return config.assumeSkulled() || local.getSkullIcon() != SkullIcon.NONE;
+	}
+
+	private boolean isProtectItemOn()
+	{
+		return client.getVarbitValue(VarbitID.PRAYER_PROTECTITEM) == 1;
+	}
+
+	private boolean isHighRiskWorld()
+	{
+		return client.getWorldType().contains(WorldType.HIGH_RISK);
+	}
+
+	private boolean hasLootingBag()
+	{
+		final ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		return inventory != null && LootingBag.containsLootingBag(inventory);
 	}
 
 	/** Adds the container's items to entries, and locked items and the contents of any rune pouch to alwaysLost. */
@@ -327,7 +346,7 @@ public class WildernessRiskPlugin extends Plugin
 
 			if (LootingBag.isLootingBag(item.getId()))
 			{
-				// Never kept, so like the pouch it must not take a kept slot. update() adds its contents.
+				// Never kept, so like the pouch it must not take a kept slot. calculateRisk() adds its contents.
 				continue;
 			}
 
