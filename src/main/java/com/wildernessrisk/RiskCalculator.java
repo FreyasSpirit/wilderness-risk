@@ -60,6 +60,8 @@ final class RiskCalculator
 		List<Entry> kept;
 		/** Names of the items that would be destroyed. */
 		List<String> destroyed;
+		/** Whether a death would cost anything. Doesn't depend on prices, so it is right even if they haven't loaded. */
+		boolean anythingAtRisk;
 	}
 
 	/** Returns how many items are kept on death. High risk worlds keep none, whatever the skull or prayer. */
@@ -95,6 +97,7 @@ final class RiskCalculator
 			repairCost += item.getRepairCost() * item.getQuantity();
 		}
 
+		long carriedCount = 0;
 		List<String> destroyed = new ArrayList<>();
 		List<Entry> units = new ArrayList<>();
 		for (Entry item : items)
@@ -103,6 +106,7 @@ final class RiskCalculator
 			{
 				continue;
 			}
+			carriedCount += item.getQuantity();
 			total += item.getGePrice() * item.getQuantity();
 			repairCost += item.getRepairCost() * item.getQuantity();
 			if (item.isDestroyed())
@@ -137,7 +141,8 @@ final class RiskCalculator
 		}
 
 		final long risk = total - keptValue + repairCost;
+		final boolean anythingAtRisk = !alwaysLost.isEmpty() || carriedCount > keepCount;
 		return new Result(total, risk, repairCost, Collections.unmodifiableList(kept),
-			Collections.unmodifiableList(destroyed));
+			Collections.unmodifiableList(destroyed), anythingAtRisk);
 	}
 }

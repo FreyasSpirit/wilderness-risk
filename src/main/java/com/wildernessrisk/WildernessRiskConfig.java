@@ -4,6 +4,7 @@ import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
+import net.runelite.client.config.Range;
 
 @ConfigGroup(WildernessRiskConfig.GROUP)
 public interface WildernessRiskConfig extends Config
@@ -16,6 +17,13 @@ public interface WildernessRiskConfig extends Config
 		position = 10
 	)
 	String thresholdSection = "thresholds";
+
+	@ConfigSection(
+		name = "Wilderness entry blocking",
+		description = "Stops you from entering the Wilderness while you risk too much",
+		position = 20
+	)
+	String entrySection = "entry";
 
 	@ConfigItem(
 		keyName = "showOnPvpWorlds",
@@ -107,5 +115,32 @@ public interface WildernessRiskConfig extends Config
 	default int tier5Threshold()
 	{
 		return 10_000_000;
+	}
+
+	@ConfigItem(
+		keyName = "blockEntry",
+		name = "Block risky entry",
+		description = "Cancel clicks that would take you into the Wilderness while your risk is above the limit."
+			+ "<br>This is a safety net, not a guarantee: the plugin's page lists what it doesn't cover.",
+		section = entrySection,
+		position = 21
+	)
+	default boolean blockEntry()
+	{
+		return false;
+	}
+
+	@Range(min = 0)
+	@ConfigItem(
+		keyName = "blockThreshold",
+		name = "Block above",
+		description = "The highest risk, in gp, that you can enter the Wilderness with."
+			+ "<br>Counts repair costs as they are above level 20 Wilderness, where they are highest.",
+		section = entrySection,
+		position = 22
+	)
+	default int blockThreshold()
+	{
+		return 1_000_000;
 	}
 }
