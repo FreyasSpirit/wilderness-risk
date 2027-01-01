@@ -27,7 +27,7 @@ final class RiskCalculator
 		String name;
 		@With
 		int quantity;
-		/** High alchemy value per unit; ranks items that have no GE price. */
+		/** High alchemy value per unit, or the value from {@link KeepValues}; ranks items that have no GE price. */
 		long alchemyPrice;
 		/** GE value per unit, or 0 if it has none. */
 		long gePrice;
