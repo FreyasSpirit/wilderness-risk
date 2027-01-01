@@ -412,7 +412,8 @@ public class WildernessRiskPlugin extends Plugin
 
 	private RiskCalculator.Entry toEntry(Item item)
 	{
-		return toEntry(item, itemManager.getItemPrice(item.getId()), 0, false);
+		final long gePrice = KeepValues.hasGePrice(item.getId()) ? itemManager.getItemPrice(item.getId()) : 0;
+		return toEntry(item, gePrice, 0, false);
 	}
 
 	private RiskCalculator.Entry toEntry(Item item, RepairCosts.Repair repair, int wildernessLevel)
@@ -429,7 +430,8 @@ public class WildernessRiskPlugin extends Plugin
 	private RiskCalculator.Entry toEntry(Item item, long gePrice, long repairCost, boolean destroyed)
 	{
 		final ItemComposition comp = itemManager.getItemComposition(item.getId());
-		return new RiskCalculator.Entry(comp.getMembersName(), item.getQuantity(), comp.getHaPrice(), gePrice,
+		final long valueWithoutGePrice = KeepValues.withoutGePrice(item.getId(), comp.getPrice());
+		return new RiskCalculator.Entry(comp.getMembersName(), item.getQuantity(), valueWithoutGePrice, gePrice,
 			repairCost, destroyed);
 	}
 

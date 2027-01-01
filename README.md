@@ -57,7 +57,7 @@ The plugin follows the game's item-keeping rules on death:
 - **Locked items**: these always count their repair cost, which is a flat 500K above level 20 Wilderness. The Trouver parchment stays on the item, so it isn't counted.
 - **Ornament kits** on defenders and void are lost when the item breaks, so their GE price is counted too.
 
-The game keeps your items with the highest Grand Exchange value, one item at a time. Items with no GE price are ranked by their alchemy value instead. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
+The game keeps your items with the highest Grand Exchange value, one item at a time. Untradeable items that break are ranked by their repair cost, and other items with no GE price by their own value, which is higher than their alchemy value. A stack counts as one item per slot, so 3 slots can hold 3 of the same item. Everything else counts as risk, valued at its Grand Exchange price.
 
 GE prices come from RuneLite's own price data, the same prices used for bank value and loot tracker totals. The plugin makes no network requests of its own.
 

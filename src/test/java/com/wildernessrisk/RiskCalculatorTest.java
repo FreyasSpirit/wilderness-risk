@@ -10,19 +10,19 @@ public class RiskCalculatorTest
 {
 	private static final List<RiskCalculator.Entry> NOTHING = Collections.emptyList();
 
-	private static RiskCalculator.Entry item(String name, int qty, long alchemy, long ge)
+	private static RiskCalculator.Entry item(String name, int qty, long value, long ge)
 	{
-		return new RiskCalculator.Entry(name, qty, alchemy, ge, 0, false);
+		return new RiskCalculator.Entry(name, qty, value, ge, 0, false);
 	}
 
-	private static RiskCalculator.Entry breakable(String name, long alchemy, long ge, long repairCost)
+	private static RiskCalculator.Entry breakable(String name, long value, long ge, long repairCost)
 	{
-		return new RiskCalculator.Entry(name, 1, alchemy, ge, repairCost, false);
+		return new RiskCalculator.Entry(name, 1, value, ge, repairCost, false);
 	}
 
-	private static RiskCalculator.Entry destroyable(String name, long alchemy)
+	private static RiskCalculator.Entry destroyable(String name, long value)
 	{
-		return new RiskCalculator.Entry(name, 1, alchemy, 0, 225_000, true);
+		return new RiskCalculator.Entry(name, 1, value, 0, 225_000, true);
 	}
 
 	@Test
@@ -55,9 +55,9 @@ public class RiskCalculatorTest
 	}
 
 	@Test
-	public void keptChosenByGeValueNotAlchemy()
+	public void keptChosenByGePriceNotValue()
 	{
-		// The shield has the higher alchemy value, but the bow's GE price is what counts.
+		// The shield has the higher value, but the bow's GE price is what counts.
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Bow", 1, 100, 5_000_000),
 			item("Shield", 1, 50_000, 100_000));
@@ -67,7 +67,7 @@ public class RiskCalculatorTest
 	}
 
 	@Test
-	public void itemWithoutGePriceIsRankedByAlchemyValue()
+	public void itemWithoutGePriceIsRankedByValue()
 	{
 		List<RiskCalculator.Entry> items = Arrays.asList(
 			item("Shield", 1, 50_000, 40_000),
@@ -122,14 +122,29 @@ public class RiskCalculatorTest
 	}
 
 	@Test
-	public void repairCostDoesNotAffectWhichItemsAreKept()
+	public void itemThatBreaksIsRankedByRepairCost()
 	{
 		List<RiskCalculator.Entry> items = Arrays.asList(
-			breakable("Fire cape", 60_000, 0, 150_000),
-			item("Rune item", 1, 50_000, 70_000));
+			item("Rune item", 1, 50_000, 70_000),
+			breakable("Fire cape", 65_007, 0, 150_000),
+			breakable("Rune defender", 65_004, 0, 35_000));
 		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
-		assertEquals("Rune item", r.getKept().get(0).getName());
-		assertEquals(150_000, r.getRisk());
+		assertEquals("Fire cape", r.getKept().get(0).getName());
+		assertEquals(105_000, r.getRisk());
+
+		r = RiskCalculator.calculate(items, NOTHING, 2);
+		assertEquals("Rune item", r.getKept().get(1).getName());
+		assertEquals(35_000, r.getRisk());
+	}
+
+	@Test
+	public void ornamentKitAddsToRepairCostWhenRanking()
+	{
+		List<RiskCalculator.Entry> items = Arrays.asList(
+			item("Rune item", 1, 50_000, 70_000),
+			breakable("Rune defender (t)", 65_004, 40_000, 35_000));
+		RiskCalculator.Result r = RiskCalculator.calculate(items, NOTHING, 1);
+		assertEquals("Rune defender (t)", r.getKept().get(0).getName());
 	}
 
 	@Test

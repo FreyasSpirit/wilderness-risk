@@ -10,10 +10,10 @@ import lombok.With;
 /**
  * Works out what is kept and what is lost on a Wilderness death.
  * <p>
- * The game keeps the items with the highest Grand Exchange value, using the alchemy value
- * for items that have no GE price. It picks one unit at a time, so a stack can contribute
- * at most one unit per kept slot. Everything not kept is counted towards risk using its
- * GE value plus what it costs to repair.
+ * The game keeps the items with the highest Grand Exchange value, using the repair cost for
+ * items that break and the item's own value for others that have no GE price. It picks one
+ * unit at a time, so a stack can contribute at most one unit per kept slot. Everything not
+ * kept is counted towards risk using its GE value plus what it costs to repair.
  */
 final class RiskCalculator
 {
@@ -27,8 +27,8 @@ final class RiskCalculator
 		String name;
 		@With
 		int quantity;
-		/** High alchemy value per unit; ranks items that have no GE price. */
-		long alchemyPrice;
+		/** Value per unit from {@link KeepValues}; ranks items that don't break and have no GE price. */
+		long value;
 		/** GE value per unit, or 0 if it has none. */
 		long gePrice;
 		/** Coins to repair one unit if it isn't kept, or 0 if it doesn't break. */
@@ -39,7 +39,12 @@ final class RiskCalculator
 		/** Value per unit that the game ranks items by when choosing which to keep. */
 		long getKeepValue()
 		{
-			return gePrice > 0 ? gePrice : alchemyPrice;
+			if (repairCost > 0)
+			{
+				// The GE price is that of the ornament kit, if it has one.
+				return repairCost + gePrice;
+			}
+			return gePrice > 0 ? gePrice : value;
 		}
 
 		/** What losing one unit costs the player. */
