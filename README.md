@@ -87,7 +87,7 @@ It doesn't cover:
 - **The King Black Dragon's lair**: its lever back to the Wilderness is left alone, so that you can't get trapped there
 - **Number keys** when a canoe or the Chaos Altar asks if you are sure. Clicking "Yes, I'm brave." is blocked.
 - **Routes that only exist on Bounty Hunter worlds, or in Leagues and Deadman**
-- **Number keys** in the teleport menus of the Hunter and max capes and in "Teleport to level 32 Wilderness?" dialogs. The plugin only sees mouse clicks there.
+- **Number keys** in the teleport menus of the Hunter and max capes and in "Teleport to level 32 Wilderness?" dialogs. The plugin only sees mouse clicks there. For example, pressing 7 and then 1 in the max cape's menu takes you to the black chinchompas, even above your limit.
 - **Hotkeys in the portal nexus menu if the "Enter Wilderness" warning doesn't appear**. After a hotkey, only the warning's button can be blocked
 - **An unchecked looting bag**: its contents aren't counted, so check it first
 
